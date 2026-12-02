@@ -247,3 +247,14 @@
 
 .po-kpi-reg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end;margin:8px 0;padding:10px;border-radius:12px;background:#eef5ff}
 .po-kpi-reg label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+
+/* ── Estatus fuera de operación: Congelado / Cancelado / No participamos ── */
+.pd-status{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;background:#eef2f9;color:#33456b;white-space:nowrap;border:1px solid transparent}
+.pd-status.frozen{background:#dff3f8;color:#0b5c72;border-color:#9fd5e3}
+.pd-status.dropped{background:#eceff3;color:#4b5563;border-color:#c5cbd5}
+.pd-item.is-frozen,.pd-kcard.is-frozen{background:#f2fafc;border-left-color:#0e7490}
+.pd-item.is-dropped,.pd-kcard.is-dropped{background:#f5f6f8;border-left-color:#9aa3b2;color:#5b6472}
+.pd-item.is-dropped strong,.pd-kcard.is-dropped strong{color:#5b6472}
+.pd-offop{display:flex;gap:10px;flex-wrap:wrap}
+.pd-offop>div{display:flex;align-items:center;gap:8px;border-radius:11px;padding:8px 12px;border:1px solid var(--pd-line);background:#fff}
+.pd-offop b{font-size:20px;font-variant-numeric:tabular-nums;color:var(--pd-ink)}

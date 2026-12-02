@@ -32,6 +32,9 @@ export function ReportsPage({ workspace,onSaveIndicators,onOpenProject }: { work
     { name: 'En validación', value: projects.filter((p) => p.status === 'En validación').length, color: '#9a68c9' },
     { name: 'Bloqueado', value: projects.filter((p) => p.status === 'Bloqueado').length, color: '#d85664' },
     { name: 'Completado', value: completed, color: '#18a47c' },
+    { name: 'Congelado', value: projects.filter((p) => p.status === 'Congelado').length, color: '#0e7490' },
+    { name: 'Cancelado', value: projects.filter((p) => p.status === 'Cancelado').length, color: '#6b7280' },
+    { name: 'No participamos', value: projects.filter((p) => p.status === 'No participamos').length, color: '#9ca3af' },
   ].filter((item) => item.value > 0);
   const byMethod = projects.reduce((acc, project) => { const name = methodFor(project.methodologyId).name.split(' ').slice(0,2).join(' '); acc[name] = (acc[name] || 0) + 1; return acc; }, {} as Record<string, number>);
   const makeReport = () => {

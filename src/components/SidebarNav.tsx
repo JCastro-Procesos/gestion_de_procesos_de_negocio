@@ -23,12 +23,12 @@ export const NAV_INFO:Record<string,string>={
   integraciones:'Conexión con Microsoft 365.'
 };
 export const GROUP_INFO:Record<string,string>={
-  'Espacio de trabajo':'Tu operación diaria: ver el estado general, administrar proyectos y metodologías y trabajar tus pendientes.',
-  'Control':'Seguimiento y revisión: indicadores, validación de la información y autorizaciones.',
-  'Configuración':'Administración del sistema: datos, personas, historial, alertas e integraciones.'
+  'Espacio de trabajo':'Tu operación diaria: ver el estado general, administrar proyectos y metodologías, trabajar tus pendientes y coordinar al equipo.',
+  'Control y configuración':'Seguimiento y administración: indicadores, validación, autorizaciones, datos, personas, historial, alertas e integraciones.'
 };
-const KEY='po-nav-closed-v1';
-const readClosed=():string[]=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]}catch{return[]}};
+/** El bloque «Control y configuración» empieza plegado; el resto, abierto. */
+const KEY='po-nav-closed-v2',DEFAULT_CLOSED=['Control y configuración'];
+const readClosed=():string[]=>{try{const raw=localStorage.getItem(KEY);if(raw===null)return DEFAULT_CLOSED;const v=JSON.parse(raw);return Array.isArray(v)?v.filter(x=>typeof x==='string'):DEFAULT_CLOSED}catch{return DEFAULT_CLOSED}};
 
 export function SidebarNav({items,page,onNavigate,count,collapsed}:{items:NavItem[];page:string;onNavigate:(id:string)=>void;count:(key?:string)=>number;collapsed:boolean}){
   const groups:{name:string;items:NavItem[]}[]=[];

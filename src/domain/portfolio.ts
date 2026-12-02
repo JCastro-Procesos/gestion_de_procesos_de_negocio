@@ -6,6 +6,7 @@ import type {Activity, Project, Stage, StageStatus, TaskPriority, TaskStatus, Wo
 import {projectIsAtRisk} from './metrics';
 import {officialProjectProgress} from './projectProgress';
 import {progressForActivityStatus} from './activityProgress';
+import {isLiveProject,isOffOperation} from './projectStatus';
 
 /* ───────────── Tipos de proyecto ───────────── */
 
@@ -155,6 +156,9 @@ export interface PortfolioSummary {
   stageCounts: Record<StageStatus, number>; byCurrentStage: number[]; next: WorkItem[];
 }
 export function summarize(ws: Workspace, projects: readonly Project[], nextLimit = 4): PortfolioSummary {
+  // Congelados, cancelados y «No participamos» se cuentan como proyectos, pero no generan pendientes ni mueven los promedios.
+  const projectsAll = projects;
+  projects = projects.filter(p => !isOffOperation(p));
   const ids = new Set(projects.map(p => p.id));
   const stagesOf = (id: string) => ws.stages.filter(s => s.projectId === id);
   const average = projects.length ? Math.round(projects.reduce((n, p) => n + officialProjectProgress(stagesOf(p.id), p.planType), 0) / projects.length) : 0;
@@ -165,8 +169,8 @@ export function summarize(ws: Workspace, projects: readonly Project[], nextLimit
   const byCurrentStage = [0, 0, 0, 0, 0, 0, 0];
   projects.forEach(p => { const st = stagesOf(p.id); const cur = currentStage(st); byCurrentStage[projectIsComplete(st) || !cur ? 6 : Math.min(5, Math.max(0, cur.order - 1))]++; });
   return {
-    projects: projects.length, completed: projects.filter(p => p.status === 'Completado' || projectIsComplete(stagesOf(p.id))).length,
-    active: projects.filter(p => p.status !== 'Completado' && !projectIsComplete(stagesOf(p.id))).length, average,
+    projects: projectsAll.length, completed: projects.filter(p => p.status === 'Completado' || projectIsComplete(stagesOf(p.id))).length,
+    active: projects.filter(p => isLiveProject(p) && !projectIsComplete(stagesOf(p.id))).length, average,
     atRisk: projects.filter(p => projectIsAtRisk(p, ws.stages, ws.raids)).length,
     activities: acts.length, activitiesDone: acts.filter(a => a.status === 'Completada').length,
     overdueItems: [...acts, ...tasks].filter(i => i.overdue).length, openItems: [...acts, ...tasks].filter(i => isOpen(i.status)).length,
@@ -184,10 +188,12 @@ export function projectsForMember(ws: Workspace, memberId: string): Project[] {
   taskItems(ws, { assigneeId: memberId }).forEach(i => ids.add(i.projectId));
   return ws.projects.filter(p => ids.has(p.id));
 }
+/** «Mi trabajo» no incluye proyectos congelados, cancelados ni «No participamos». */
 export function memberWork(ws: Workspace, memberId: string) {
-  const activities = activityItems(ws, { ownerId: memberId });
-  const tasks = taskItems(ws, { assigneeId: memberId });
-  return { projects: projectsForMember(ws, memberId), activities, tasks, items: [...activities, ...tasks] };
+  const off = new Set(ws.projects.filter(isOffOperation).map(p => p.id));
+  const activities = activityItems(ws, { ownerId: memberId }).filter(i => !off.has(i.projectId));
+  const tasks = taskItems(ws, { assigneeId: memberId }).filter(i => !off.has(i.projectId));
+  return { projects: projectsForMember(ws, memberId).filter(p => !off.has(p.id)), activities, tasks, items: [...activities, ...tasks] };
 }
 
 /** Aplica un cambio de estado de actividad conservando el avance oficial (mismas reglas que el detalle del proyecto). */

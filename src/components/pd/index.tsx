@@ -1,5 +1,8 @@
 import type {ReactNode} from 'react';
+import {Ban,Snowflake} from 'lucide-react';
 import {kindInfo,UNLINKED_META,type MacroMeta,type ProjectKind} from '../../domain/portfolio';
+import {statusTone} from '../../domain/projectStatus';
+import type {ProjectStatus} from '../../domain/model';
 
 /** Selector segmentado (vistas, filtros). Accesible: grupo de botones con aria-pressed. */
 export function Segmented<T extends string>({label,value,options,onChange}:{label:string;value:T;options:readonly {id:T;label:string;icon?:ReactNode;count?:number}[];onChange:(v:T)=>void}){
@@ -28,3 +31,12 @@ export function PageHead({eyebrow,title,text,actions}:{eyebrow?:string;title:str
 }
 export function Empty({title,text,action}:{title:string;text?:string;action?:ReactNode}){return <div className="pd-empty"><b>{title}</b>{text&&<p>{text}</p>}{action}</div>}
 export const shortDate=(d:string)=>d?new Date(d+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short'}):'Sin fecha';
+
+/** Estatus del proyecto. Congelado y Cancelado / No participamos llevan color e icono propios; el texto siempre se muestra. */
+export function ProjectStatusPill({status,quiet}:{status:ProjectStatus;quiet?:boolean}){
+  const tone=statusTone(status);
+  if(tone==='normal'&&quiet)return null;
+  return <span className={`pd-status ${tone}`} title={tone==='frozen'?'Proyecto congelado: pausado, no genera trabajo pendiente':tone==='dropped'?'Proyecto fuera del portafolio activo':undefined}>{tone==='frozen'&&<Snowflake size={12} aria-hidden="true"/>}{tone==='dropped'&&<Ban size={12} aria-hidden="true"/>}{status}</span>;
+}
+/** Clase para teñir tarjetas y filas según el estatus del proyecto. */
+export const statusRowClass=(status:ProjectStatus)=>{const t=statusTone(status);return t==='frozen'?'is-frozen':t==='dropped'?'is-dropped':''};

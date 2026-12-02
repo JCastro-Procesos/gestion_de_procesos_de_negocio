@@ -9,14 +9,19 @@ import {ALL_FACETS,filterProjects,kindInfo,macroOf,projectKind,PROJECT_KINDS,sum
 import {useMacroInitiatives} from '../../data/useMacroInitiatives';
 import {loadFacets,saveFacets} from '../../data/facetStore';
 import {LiveClock} from '../../components/pd/LiveClock';
-import {Bar,Empty,KindBadge,MacroTag,MethodTag,Ring,Segmented,Stat,shortDate} from '../../components/pd';
+import {Bar,Empty,KindBadge,MacroTag,MethodTag,ProjectStatusPill,Ring,Segmented,Stat,shortDate,statusRowClass} from '../../components/pd';
+import {isOffOperation,offOperationCounts,withoutDropped} from '../../domain/projectStatus';
 import {Button,TrafficBadge} from '../../components/ui';
 import {ExecutiveActions} from './ExecutiveActions';
 
 type GroupBy='macro'|'method';
 const SIGNAL=['#14804a','#e0a12b','#c4314b'];
 
-export function Dashboard({workspace,onOpenProject,onNavigate,viewerName,viewerRole}:{workspace:Workspace;onOpenProject:(id:string)=>void;onNavigate:(page:string)=>void;viewerName:string;viewerRole:string}){
+export function Dashboard({workspace:fullWorkspace,onOpenProject,onNavigate,viewerName,viewerRole}:{workspace:Workspace;onOpenProject:(id:string)=>void;onNavigate:(page:string)=>void;viewerName:string;viewerRole:string}){
+  /* Cancelados y «No participamos» solo se muestran como número y clasificación; los congelados se ven con otro color pero sin generar pendientes ni alertas. */
+  const offCounts=useMemo(()=>offOperationCounts(fullWorkspace.projects),[fullWorkspace.projects]);
+  const workspace=useMemo<Workspace>(()=>({...fullWorkspace,projects:withoutDropped(fullWorkspace.projects)}),[fullWorkspace]);
+  const operative=useMemo<Workspace>(()=>{const ids=new Set(workspace.projects.filter(p=>!isOffOperation(p)).map(p=>p.id));return {...workspace,projects:workspace.projects.filter(p=>ids.has(p.id)),tasks:workspace.tasks.filter(t=>ids.has(t.projectId)),raids:workspace.raids.filter(r=>ids.has(r.projectId)),stages:workspace.stages.filter(s=>ids.has(s.projectId))}},[workspace]);
   const {metas}=useMacroInitiatives();
   const catalog=catalogFor(workspace);
   const [groupBy,setGroupBy]=useState<GroupBy>('macro');
@@ -25,7 +30,7 @@ export function Dashboard({workspace,onOpenProject,onNavigate,viewerName,viewerR
   const projects=useMemo(()=>filterProjects(workspace,facets),[workspace,facets]);
   const all=useMemo(()=>summarize(workspace,workspace.projects),[workspace]);
   const sel=useMemo(()=>summarize(workspace,projects,6),[workspace,projects]);
-  const metrics=executiveMetrics(workspace);
+  const metrics=executiveMetrics(operative);
   const methodName=(id:number)=>catalog.methodologies.find(m=>m.id===id)?.name??null;
 
   type Group={key:string;id:'none'|number;title:string;code:string;color:string;tint:string;ink:string;projects:typeof workspace.projects};
@@ -51,7 +56,7 @@ export function Dashboard({workspace,onOpenProject,onNavigate,viewerName,viewerR
   const filtered=facets.macro!=='all'||facets.method!=='all'||facets.kind!=='all';
   const first=viewerName.trim()?viewerName.trim().split(' ')[0]:'equipo';
   const chartData=[{name:'En control',value:metrics.green},{name:'Atención',value:metrics.yellow},{name:'Crítico',value:metrics.red}];
-  const workload=workspace.members.map(m=>({name:m.name.split(' ')[0],hours:memberWorkload(m,workspace.tasks).estimated,available:m.capacityHours})).sort((a,b)=>b.hours-a.hours).slice(0,6);
+  const workload=workspace.members.map(m=>({name:m.name.split(' ')[0],hours:memberWorkload(m,operative.tasks).estimated,available:m.capacityHours})).sort((a,b)=>b.hours-a.hours).slice(0,6);
   const scopeLabel=!filtered?'todo el portafolio':[facets.macro!=='all'&&(facets.macro==='none'?'sin macroiniciativa':macroOf(metas,facets.macro as number)?.code),facets.method!=='all'&&(facets.method==='none'?'sin metodología':methodName(facets.method as number)),facets.kind!=='all'&&kindInfo(facets.kind).short].filter(Boolean).join(' · ');
   const go=(page:string)=>{saveFacets(facets);onNavigate(page)};
   const openItem=(i:WorkItem)=>onOpenProject(i.projectId);
@@ -87,6 +92,9 @@ export function Dashboard({workspace,onOpenProject,onNavigate,viewerName,viewerR
       <Stat tone="red" label="Vencidos o bloqueados" value={sel.overdueItems+sel.blocked} note={`${sel.overdueItems} vencidos · ${sel.blocked} bloqueados`} onClick={()=>go('mi-trabajo')}/>
     </div>
 
+    {offCounts.some(o=>o.count>0)&&<section className="pd-card" aria-label="Proyectos fuera de operación"><header><h3>Fuera de operación</h3><p>Proyectos congelados, cancelados o en los que no participamos. Solo se cuentan; no suman al avance ni a los pendientes.</p></header>
+      <div className="pd-offop">{offCounts.map(o=><div key={o.status}><ProjectStatusPill status={o.status}/><b>{o.count}</b></div>)}</div></section>}
+
     {metrics.critical.length>0&&<div className="pd-card" style={{borderLeft:'5px solid var(--pd-red)',display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}><ShieldAlert size={22} color="#c4314b"/><div style={{flex:1,minWidth:200}}><b style={{color:'#a02339'}}>{metrics.critical.length} proyecto{metrics.critical.length===1?'':'s'} crítico{metrics.critical.length===1?'':'s'} requieren atención</b><div className="pd-sub" style={{margin:0}}>{metrics.critical.slice(0,2).map(p=>p.name).join(' · ')}</div></div><Button variant="danger" onClick={()=>go('proyectos')}>Revisar <ArrowRight size={14}/></Button></div>}
 
     <div className="pd-split">
@@ -104,10 +112,10 @@ export function Dashboard({workspace,onOpenProject,onNavigate,viewerName,viewerR
     </div>
 
     <section className="pd-card"><header style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}><div><h3>Proyectos del alcance</h3><p>{projects.length} proyecto{projects.length===1?'':'s'} · {scopeLabel}</p></div><Button variant="quiet" onClick={()=>go('proyectos')}>Abrir portafolio <ArrowRight size={14}/></Button></header>
-      {projects.length?<div className="pd-list">{projects.slice(0,8).map(p=>{const m=macroOf(metas,p.initiativeId);const prog=officialProjectProgress(workspace.stages.filter(s=>s.projectId===p.id),p.planType);return <button type="button" key={p.id} className="pd-item" style={{['--m' as string]:m?.color}} onClick={()=>onOpenProject(p.id)}>
+      {projects.length?<div className="pd-list">{projects.slice(0,8).map(p=>{const m=macroOf(metas,p.initiativeId);const prog=officialProjectProgress(workspace.stages.filter(s=>s.projectId===p.id),p.planType);return <button type="button" key={p.id} className={`pd-item ${statusRowClass(p.status)}`} style={{['--m' as string]:m?.color}} onClick={()=>onOpenProject(p.id)}>
         <Ring value={prog} size={44} color={m?.color}/>
-        <span><strong>{p.name}</strong><small style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center',marginTop:3}}><MacroTag meta={m} compact/><MethodTag name={methodName(p.methodologyId)}/><KindBadge kind={projectKind(p)}/></small></span>
-        <TrafficBadge value={p.semaforo}/></button>})}</div>:<Empty title="Sin proyectos en este alcance" text="Cambia el filtro o crea un proyecto nuevo."/>}
+        <span><strong>{p.name}</strong><small style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center',marginTop:3}}><MacroTag meta={m} compact/><MethodTag name={methodName(p.methodologyId)}/><KindBadge kind={projectKind(p)}/><ProjectStatusPill status={p.status} quiet/></small></span>
+        {isOffOperation(p)?<ProjectStatusPill status={p.status}/>:<TrafficBadge value={p.semaforo}/>}</button>})}</div>:<Empty title="Sin proyectos en este alcance" text="Cambia el filtro o crea un proyecto nuevo."/>}
     </section>
 
     <div className="pd-grid pd-g2">
@@ -119,6 +127,6 @@ export function Dashboard({workspace,onOpenProject,onNavigate,viewerName,viewerR
       </section>
     </div>
 
-    <ExecutiveActions workspace={workspace} onOpenProject={onOpenProject} onNavigate={onNavigate}/>
+    <ExecutiveActions workspace={operative} onOpenProject={onOpenProject} onNavigate={onNavigate}/>
   </div>;
 }
