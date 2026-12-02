@@ -175,3 +175,6 @@
 .po-sheet-end{display:flex;align-items:center;gap:4px}
 .po-manual-panel{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:16px}
 .po-manual-panel h3{margin:0 0 4px;font-size:16px;color:var(--pd-ink)}.po-manual-panel p{margin:0;font-size:13px;color:var(--pd-muted);max-width:620px}
+.po-minputs-panel{padding:16px;display:grid;gap:12px}.po-minputs-panel h3{margin:0 0 4px;font-size:16px;color:var(--pd-ink)}.po-minputs-panel p{margin:0;font-size:13px;color:var(--pd-muted)}
+.po-minputs{display:grid;gap:12px}.po-minputs label{display:grid;gap:3px;font-size:13px}.po-minputs small{color:var(--pd-muted);font-size:12px}
+.po-minputs textarea{font:inherit;font-size:13px;border:1px solid var(--pd-line);border-radius:8px;padding:8px 10px;resize:vertical}

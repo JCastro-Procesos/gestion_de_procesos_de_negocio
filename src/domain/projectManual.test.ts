@@ -20,3 +20,13 @@ describe('manual del proyecto', () => {
     expect(JSON.stringify(m.sections[2].blocks[1])).toContain(NO_DATA);
   });
 });
+
+describe('datos capturados por el equipo', () => {
+  it('reglas y cambios llenan las secciones 3.2 y 4', () => {
+    const ws = structuredClone(DEMO_WORKSPACE);
+    const m = buildManual(ws, {...ws.projects[0], manualInputs: {decisionRules: 'Regla A\nRegla B', operationChanges: 'Antes X, ahora Y', support: 'Mesa de ayuda'}});
+    expect(JSON.stringify(m.sections[2])).toContain('Regla B');
+    expect(JSON.stringify(m.sections[3])).toContain('ahora Y');
+    expect(JSON.stringify(m.sections[7])).toContain('Mesa de ayuda');
+  });
+});
