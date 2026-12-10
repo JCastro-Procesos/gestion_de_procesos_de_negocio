@@ -54,6 +54,7 @@ export function applyDeliverableWeights(ws: Workspace): Workspace {
   let changed = false;
   const stages = ws.stages.map(stage => {
     const project = ws.projects.find(p => p.id === stage.projectId);
+    if (project?.isProgram) return stage; // su avance lo calcula el programa a partir de sus componentes
     const mine = (project?.deliverables ?? []).filter(d => d.stageId === stage.id);
     const linked = autoLinkActivities(stage.activities, mine);
     let next: Stage = linked === stage.activities ? stage : { ...stage, activities: linked };

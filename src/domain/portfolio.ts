@@ -160,6 +160,8 @@ export interface PortfolioSummary {
 }
 export function summarize(ws: Workspace, projects: readonly Project[], nextLimit = 4): PortfolioSummary {
   // Congelados, cancelados y «No participamos» se cuentan como proyectos, pero no generan pendientes ni mueven los promedios.
+  // Los programas solo agrupan: sus proyectos componentes son los que cuentan, para no duplicar avance.
+  projects = projects.filter(p => !p.isProgram);
   const projectsAll = projects;
   projects = projects.filter(p => !isOffOperation(p));
   const ids = new Set(projects.map(p => p.id));
