@@ -2,6 +2,7 @@ import type {Workspace,Project,RaidItem} from './model';
 import type {GovernanceItem} from './governance';
 import {governanceOverdue,localCalendarDate} from './governance';
 import {projectProgress} from './metrics';
+import {isLiveProject} from './projectStatus';
 export const automationRules=[
  {id:'taskDue',name:'Vencimientos de tareas',detail:'Tareas abiertas vencidas o próximas a su fecha compromiso.'},
  {id:'activityDue',name:'Actividades y entregables',detail:'Actividades abiertas próximas o vencidas por etapa.'},
@@ -27,7 +28,7 @@ export const dateDistance=(a:string,b:string):number=>Math.round((Date.parse(b+'
 export type FollowUpAlert={id:string;rule:AutomationRuleId;level:'Crítica'|'Alta'|'Media';category:string;projectId:string;title:string;reason:string;action:string;dueDate?:string;ownerId?:string;taskId?:string;stageId?:string;governanceId?:string;raidId?:string;fingerprint:string};
 export interface Forecast {project:Project;progress:number;overdue:number;remaining:number;score:number;risk:'Alto'|'Medio'|'Bajo';reasons:string[]}
 const remaining=(estimated:number,actual:number)=>Math.max(0,(Number.isFinite(estimated)?estimated:0)-(Number.isFinite(actual)?actual:0));
-export function automationForecast(w:Workspace,today=localCalendarDate()):Forecast[]{return w.projects.filter(p=>p.status!=='Completado').map(p=>{
+export function automationForecast(w:Workspace,today=localCalendarDate()):Forecast[]{return w.projects.filter(isLiveProject).map(p=>{
  const tasks=w.tasks.filter(t=>t.projectId===p.id&&t.status!=='Completado');const overdue=tasks.filter(t=>validDate(t.dueDate)&&t.dueDate<today).length;const reasons:string[]=[];let score=0;
  if(overdue){score+=Math.min(50,overdue*15);reasons.push(`${overdue} tareas vencidas (+${Math.min(50,overdue*15)})`)}
  const blocked=p.status==='Bloqueado'||w.stages.some(s=>s.projectId===p.id&&(s.status==='Bloqueada'||s.activities.some(a=>a.status==='Bloqueada')));
@@ -38,7 +39,7 @@ export function automationForecast(w:Workspace,today=localCalendarDate()):Foreca
  score=Math.min(100,score);return {project:p,progress:projectProgress(p.id, w.stages, p.planType),overdue,remaining:tasks.reduce((n,t)=>n+remaining(t.estimatedHours,t.actualHours),0),score,risk:score>=60?'Alto' as const:score>=25?'Medio' as const:'Bajo' as const,reasons};
  }).sort((a,b)=>b.score-a.score||a.project.id.localeCompare(b.project.id));}
 export function automationAlerts(w:Workspace,governance:GovernanceItem[]=[],today=localCalendarDate(),settings=automationSettingsFor(w)):FollowUpAlert[]{
- const out:FollowUpAlert[]=[];const active=new Map(w.projects.filter(p=>p.status!=='Completado').map(p=>[p.id,p]));const members=new Set(w.members.map(m=>m.id));
+ const out:FollowUpAlert[]=[];const active=new Map(w.projects.filter(isLiveProject).map(p=>[p.id,p]));const members=new Set(w.members.map(m=>m.id));
  const add=(rule:AutomationRuleId,id:string,rest:Omit<FollowUpAlert,'id'|'rule'|'fingerprint'>)=>{if(!settings.enabled[rule])return;const key=rule+':'+id;out.push({id:key,rule,...rest,fingerprint:JSON.stringify([key,rest.title,rest.reason,rest.level,rest.dueDate,rest.ownerId])})};
  const due=(rule:AutomationRuleId,id:string,title:string,date:string,projectId:string,extra:Partial<FollowUpAlert>={})=>{if(!validDate(date))return;const n=dateDistance(today,date);if(n>settings.warningDays)return;add(rule,id,{projectId,title,category:rule==='projectDue'?'Proyecto':'Vencimiento',level:n<0?'Crítica':n<=2?'Alta':'Media',dueDate:date,reason:n<0?`Vencido hace ${-n} días.`:n===0?'Compromiso para hoy.':`Compromiso en ${n} días.`,action:'Confirmar avance, responsable y fecha.',...extra})};
  w.tasks.filter(t=>active.has(t.projectId)&&t.status!=='Completado').forEach(t=>{
@@ -70,7 +71,7 @@ export function alertIsSnoozed(a:FollowUpAlert,state:PersonalAlerts,today:string
 export function alertIsRead(a:FollowUpAlert,state:PersonalAlerts):boolean{return state[a.id]?.fingerprint===a.fingerprint&&!!state[a.id]?.read;}
 export function weeklyBrief(w:Workspace,governance:GovernanceItem[],alerts:FollowUpAlert[],today=localCalendarDate(),projectId=''):string{
  const weekday=new Date(today+'T12:00:00Z').getUTCDay();const start=addCalendarDays(today,-((weekday+6)%7)),end=addCalendarDays(start,6);
- const projects=w.projects.filter(p=>!projectId||p.id===projectId);const selected=new Set(projects.map(p=>p.id));const pending=w.tasks.filter(t=>selected.has(t.projectId)&&t.status!=='Completado'&&projects.find(p=>p.id===t.projectId)?.status!=='Completado');
+ const projects=w.projects.filter(p=>!projectId||p.id===projectId);const selected=new Set(projects.map(p=>p.id));const pending=w.tasks.filter(t=>selected.has(t.projectId)&&t.status!=='Completado'&&isLiveProject(projects.find(p=>p.id===t.projectId)??{status:'Completado'}));
  const scoped=alerts.filter(a=>!projectId||a.projectId===projectId);
  return ['PROCESSONE · RESUMEN SEMANAL',`Semana ${start} a ${end} · Corte ${today}`,projectId?'Proyecto: '+(projects[0]?.name??'No disponible'):'Portafolio completo','',`${projects.length} proyectos · ${projects.filter(p=>p.status!=='Completado').length} activos · ${pending.length} tareas pendientes`,`${scoped.length} alertas detectadas · ${scoped.filter(a=>a.level==='Crítica').length} críticas`,'','PRIORIDADES',...(scoped.length?scoped.slice(0,15).map(a=>`[${a.level}] ${a.title}\nMotivo: ${a.reason}\nSiguiente paso: ${a.action}`):['Sin alertas con las reglas activas.']),'','COMPROMISOS ABIERTOS CON FECHA ESTA SEMANA',...pending.filter(t=>validDate(t.dueDate)&&t.dueDate>=start&&t.dueDate<=end).map(t=>`${t.dueDate} · ${t.title} · ${w.members.find(m=>m.id===t.assigneeId)?.name??'Sin responsable'}`),'','GOBIERNO',...governance.filter(g=>(!projectId||g.projectId===projectId)&&g.status!=='Rechazado'&&!(g.status==='Aprobado'&&g.implementationStatus==='Verificado')).map(g=>`${g.title} · ${g.status} · ${g.implementationStatus??'Pendiente'} · compromiso ${g.dueDate||'sin fecha'}`),'','Situación actual, no historial de cambios de la semana. No se infieren avances ni logros no registrados. Puntajes basados en reglas; no son probabilidades ni fechas pronosticadas.'].join('\n');
 }

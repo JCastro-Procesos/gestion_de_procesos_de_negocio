@@ -1,6 +1,8 @@
 import type {AlignmentCatalog} from './alignment';
 export type Semaforo = 'Verde' | 'Amarillo' | 'Rojo';
-export type ProjectStatus = 'Por iniciar' | 'En diagnóstico' | 'En ejecución' | 'En validación' | 'Bloqueado' | 'Completado';
+export type ProjectStatus = 'Por iniciar' | 'En diagnóstico' | 'En ejecución' | 'En validación' | 'Bloqueado' | 'Completado' | 'Congelado' | 'Cancelado' | 'No participamos';
+/** Nota libre en una actividad, tarea o proyecto. Se guarda con el espacio compartido. */
+export interface Note { id: string; text: string; authorName: string; authorId?: string; createdAt: string; }
 export type StageStatus = 'Por iniciar' | 'En curso' | 'En revisión' | 'Bloqueada' | 'Completada';
 export type TaskStatus = 'Por Hacer' | 'En Proceso' | 'En Revisión' | 'Completado';
 export type TaskPriority = 'Baja' | 'Media' | 'Alta' | 'Urgente';
@@ -10,12 +12,18 @@ export type RaidStatus = 'Abierto' | 'En tratamiento' | 'Escalado' | 'Cerrado';
 
 export interface Methodology { id: number; name: string; description: string; when: string; tools: string[]; outputs: string[]; result: string; }
 export interface ActivityOrigin { kind: 'Metodología' | 'Macroiniciativa'; sourceKeys?: string[]; sourceNames?: string[]; templateId: number; version: number; activityId: number | string; incorporatedAt: string; }
-export interface Activity { acceptanceCriteria?:string; estimatedDays?:number; origin?: ActivityOrigin; id: string; name: string; deliverable: string; ownerId: string; startDate: string; dueDate: string; status: StageStatus; progress: number; evidenceUrl?: string; verifiedBy?: string; verifiedAt?: string; }
+export interface ActivityTask { id: string; title: string; done: boolean; }
+export interface Activity { tasks?:ActivityTask[]; notes?:Note[]; acceptanceCriteria?:string; estimatedDays?:number; origin?: ActivityOrigin; id: string; name: string; deliverable: string; ownerId: string; startDate: string; dueDate: string; status: StageStatus; progress: number; evidenceUrl?: string; verifiedBy?: string; verifiedAt?: string; }
 export interface Stage { id: string; projectId: string; order: number; name: string; objective: string; startDate: string; dueDate: string; status: StageStatus; progress: number; activities: Activity[]; }
-export interface Project { id: string; name: string; area: string; priority?: 'Baja' | 'Media' | 'Alta'; scopeAreas?: string[]; ownerId: string; sponsor: string; methodologyId: number;
+export interface Project { notes?: Note[]; deliverables?: Deliverable[]; manualInputs?: ManualInputs; id: string; name: string; area: string; priority?: 'Baja' | 'Media' | 'Alta'; scopeAreas?: string[]; ownerId: string; sponsor: string; methodologyId: number;
   initiativeId?: number | null; status: ProjectStatus; semaforo: Semaforo; startDate: string; dueDate: string; goal: string; description: string; createdAt: string; updatedAt: string; problemStatement?: string; parentProjectId?: string; blockerReason?: string; planType?: 'Tecnológico' | 'Documentación' | 'Optimización'; externalCalendarEventId?: string; }
+export type DeliverableStatus = 'Propuesto' | 'Aprobado' | 'En elaboración' | 'Entregado' | 'Rechazado';
+/** Entregable registrado en un proyecto y asociado a una etapa. Viene del catálogo de la metodología o se propone y espera aprobación. */
+export interface Deliverable { id: string; stageId: string; name: string; source: 'Catálogo' | 'Propuesto'; status: DeliverableStatus; ownerId?: string; dueDate?: string; evidenceUrl?: string; description?: string; proposedBy?: string; proposedAt?: string; decidedBy?: string; decidedAt?: string; }
+/** Datos que solo el equipo conoce y que alimentan el manual del proyecto. Una regla o cambio por renglón. */
+export interface ManualInputs { decisionRules?: string; operationChanges?: string; support?: string; }
 export interface Subtask { id: string; title: string; done: boolean; }
-export interface Task { id: string; projectId: string; stageId: string; title: string; description: string; assigneeId: string; status: TaskStatus; priority: TaskPriority; estimatedHours: number; actualHours: number; startDate: string; dueDate: string; subtasks: Subtask[]; externalToDoTaskId?: string; externalToDoListId?: string; timerStartedAt?: string; blockedByTaskIds?: string[]; }
+export interface Task { notes?: Note[]; id: string; projectId: string; stageId: string; title: string; description: string; assigneeId: string; status: TaskStatus; priority: TaskPriority; estimatedHours: number; actualHours: number; startDate: string; dueDate: string; subtasks: Subtask[]; externalToDoTaskId?: string; externalToDoListId?: string; timerStartedAt?: string; blockedByTaskIds?: string[]; }
 export interface RaidItem { automationKey?:string; automationFingerprint?:string; id: string; projectId: string; type: RaidType; severity: RaidSeverity; description: string; ownerId: string; dueDate: string; status: RaidStatus; response: string; createdAt: string; relatedTaskId?: string; relatedStageId?: string; }
 export interface TeamMember { id: string; name: string; role: string; capacityHours: number; email: string; color: string; }
 export interface TimeLog { id: string; taskId: string; memberId: string; startedAt: string; endedAt: string; seconds: number; source: 'Temporizador' | 'Manual'; note: string; }
