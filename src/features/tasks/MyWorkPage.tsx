@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {KanbanSquare,List,Shapes,TriangleAlert} from 'lucide-react';
+import {ExternalLink,KanbanSquare,List,Shapes,TriangleAlert,X} from 'lucide-react';
 import type {Stage,StageStatus,Task,Workspace} from '../../domain/model';
 import {session,type CurrentUser} from '../../data/processoneApi';
 import {canPerform} from '../../domain/access';
@@ -9,8 +9,11 @@ import {useMacroInitiatives} from '../../data/useMacroInitiatives';
 import {Bar,Empty,KindBadge,MacroTag,Ring,Segmented,Stat,shortDate} from '../../components/pd';
 import {Button,Modal,TextArea} from '../../components/ui';
 import {catalogFor} from '../../domain/alignment';
+import {useWorkItemDrawer,sameRef,type WorkItemRef} from '../../app/WorkItemDrawerContext';
+import {DATE_BUCKETS,DATE_FILTERS,IMPORTANCE_ORDER,dateBucket,importanceOf,importanceRank,matchesDate,type DateFilter} from '../../domain/workFilters';
 
 type View='lista'|'tablero'|'lienzo';
+type GroupBy='fecha'|'proyecto'|'importancia'|'estado'|'ninguno';
 type Props={workspace:Workspace;onOpenProject:(id:string)=>void;onSaveTask:(task:Task,isNew:boolean)=>void;onUpdateActivity:(stage:Stage,activity:Stage['activities'][number])=>void;onRegisterBlocker:(projectId:string,stageId:string,activityId:string,description:string)=>void};
 const SELECTABLE:StageStatus[]=['Por iniciar','En curso','En revisión','Completada'];
 const dotClass=(s:StageStatus)=>s==='Completada'?'s-ok':s==='En curso'?'s-curso':s==='En revisión'?'s-rev':s==='Bloqueada'?'s-blk':'';
@@ -19,7 +22,10 @@ export function MyWorkPage({workspace,onOpenProject,onSaveTask,onUpdateActivity,
   const [user,setUser]=useState<CurrentUser|null>(null),[error,setError]=useState('');
   const [view,setView]=useState<View>('lista');
   const [personId,setPersonId]=useState('');
-  const [showDone,setShowDone]=useState(false),[limit,setLimit]=useState(20);
+  const [showDone,setShowDone]=useState(false),[limit,setLimit]=useState(40);
+  const drawer=useWorkItemDrawer();
+  const [dateF,setDateF]=useState<DateFilter>('all'),[from,setFrom]=useState(''),[to,setTo]=useState('');
+  const [impF,setImpF]=useState('all'),[projF,setProjF]=useState(''),[groupBy,setGroupBy]=useState<GroupBy>('fecha');
   const [blocking,setBlocking]=useState<WorkItem|null>(null),[reason,setReason]=useState('');
   const {metas}=useMacroInitiatives();
   const catalog=catalogFor(workspace);
@@ -30,7 +36,23 @@ export function MyWorkPage({workspace,onOpenProject,onSaveTask,onUpdateActivity,
   const member=workspace.members.find(m=>m.id===activeId);
   const isOwn=!!member&&member.id===ownMember?.id;
   const work=useMemo(()=>member?memberWork(workspace,member.id):null,[workspace,member]);
-  const items=useMemo(()=>(work?.items??[]).filter(i=>showDone||i.status!=='Completada').sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999')),[work,showDone]);
+  const impOf=(i:WorkItem)=>importanceOf(i.priority,workspace.projects.find(p=>p.id===i.projectId)?.priority);
+  const items=useMemo(()=>(work?.items??[]).filter(i=>showDone||i.status!=='Completada').filter(i=>(!projF||i.projectId===projF)&&(impF==='all'||impOf(i)===impF)&&matchesDate(i.dueDate,dateF,undefined,from,to)).sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999')||importanceRank(impOf(a))-importanceRank(impOf(b))),[work,showDone,projF,impF,dateF,from,to,workspace.projects]); // eslint-disable-line react-hooks/exhaustive-deps
+  const filtersOn=dateF!=='all'||impF!=='all'||!!projF;
+  const clearFilters=()=>{setDateF('all');setImpF('all');setProjF('');setFrom('');setTo('')};
+  const refOf=(i:WorkItem):WorkItemRef=>i.kind==='task'?{kind:'task',id:i.id}:{kind:'activity',projectId:i.projectId,stageId:i.stageId,id:i.id};
+  const groups=useMemo(()=>{
+    if(groupBy==='ninguno')return [{id:'todos',label:'',items}];
+    const map=new Map<string,{id:string;label:string;order:number;items:WorkItem[]}>();
+    const add=(id:string,label:string,order:number,it:WorkItem)=>{const g=map.get(id)??{id,label,order,items:[]};g.items.push(it);map.set(id,g)};
+    for(const it of items){
+      if(groupBy==='fecha'){const b=dateBucket(it.dueDate);add(b,DATE_BUCKETS.find(x=>x.id===b)?.label??b,DATE_BUCKETS.findIndex(x=>x.id===b),it)}
+      else if(groupBy==='proyecto')add(it.projectId,projectName(it.projectId),0,it);
+      else if(groupBy==='importancia'){const im=impOf(it);add(im,im,importanceRank(im),it)}
+      else add(it.status,it.status,['Bloqueada','En curso','En revisión','Por iniciar','Completada'].indexOf(it.status),it);
+    }
+    return [...map.values()].sort((a,b)=>a.order-b.order||a.label.localeCompare(b.label));
+  },[items,groupBy]); // eslint-disable-line react-hooks/exhaustive-deps
   const open=(work?.items??[]).filter(i=>i.status!=='Completada');
   const overdue=open.filter(i=>i.overdue).length;
 
@@ -44,9 +66,9 @@ export function MyWorkPage({workspace,onOpenProject,onSaveTask,onUpdateActivity,
   };
   const canBlock=(i:WorkItem)=>i.kind==='activity'&&i.status!=='Completada'&&i.status!=='Bloqueada';
 
-  const row=(i:WorkItem)=>{const meta=metaOfProject(i.projectId);return <div key={i.key} className="pd-item" style={{['--m' as string]:meta?.color??UNLINKED_META.color,cursor:'default'}}>
+  const row=(i:WorkItem)=>{const meta=metaOfProject(i.projectId);return <div key={i.key} className="pd-item" style={{['--m' as string]:meta?.color??UNLINKED_META.color,cursor:'default',outline:sameRef(drawer.current,refOf(i))?'2px solid #1565c0':undefined}}>
     <span className={`pd-dot ${dotClass(i.status)}`} aria-hidden="true"/>
-    <button type="button" onClick={()=>onOpenProject(i.projectId)} style={{all:'unset',cursor:'pointer',display:'grid',gap:3,minWidth:0}}><strong>{i.title}</strong><small style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center'}}><span className="pd-pill">{i.kind==='task'?'Tarea':'Actividad'}</span><MacroTag meta={meta} compact/><span>{projectName(i.projectId)} · {i.stageName}</span></small>{i.detail&&i.kind==='activity'&&<small>Entregable: {i.detail}</small>}</button>
+    <button type="button" onClick={()=>drawer.open(refOf(i))} title="Abrir detalle y notas" style={{all:'unset',cursor:'pointer',display:'grid',gap:3,minWidth:0}}><strong>{i.title}</strong><small style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center'}}><span className="pd-pill">{i.kind==='task'?'Tarea':'Actividad'}</span><span className={`itm-priority-pill itm-priority-${impOf(i).toLowerCase()}`}>{impOf(i)}</span><MacroTag meta={meta} compact/><span>{projectName(i.projectId)} · {i.stageName}</span></small>{i.detail&&i.kind==='activity'&&<small>Entregable: {i.detail}</small>}</button>
     <span style={{display:'grid',gap:4,justifyItems:'end'}}><span className={`pd-due ${i.overdue?'late':i.dueSoon?'soon':''}`}>{i.overdue?'Vencida · ':''}{shortDate(i.dueDate)}</span>
       {isOwn||canPickOthers?<span style={{display:'flex',gap:4}}><select className="pd-mini" aria-label={'Estado de '+i.title} value={i.status==='Bloqueada'?'Bloqueada':i.status} onChange={e=>setStatus(i,e.target.value as StageStatus)}>{i.status==='Bloqueada'&&<option disabled>Bloqueada</option>}{SELECTABLE.map(s=><option key={s}>{s}</option>)}</select>{canBlock(i)&&<button type="button" className="pd-mini warn" onClick={()=>{setBlocking(i);setReason('')}} aria-label={'Reportar bloqueo de '+i.title}><TriangleAlert size={13}/></button>}</span>:<span className={`pd-pill ${dotClass(i.status)}`}>{i.status}</span>}</span></div>};
 
@@ -72,10 +94,18 @@ export function MyWorkPage({workspace,onOpenProject,onSaveTask,onUpdateActivity,
     {member&&work&&<>
       <div className="pd-grid pd-g4"><Stat label="Proyectos" value={work.projects.length} note="Donde participas"/><Stat tone="violet" label="Pendientes" value={open.length} note={`${work.activities.filter(a=>a.status!=='Completada').length} actividades · ${work.tasks.filter(t=>t.status!=='Completada').length} tareas`}/><Stat tone="red" label="Vencidos" value={overdue} note="Requieren atención"/><Stat tone="teal" label="Completados" value={(work.items.length-open.length)} note="Actividades y tareas"/></div>
       <section className="pd-card"><header><h3>Mis proyectos</h3><p>{isOwn?'Proyectos en los que eres responsable o tienes trabajo asignado':'Proyectos de '+member.name}</p></header>
-        {work.projects.length?<div className="pd-grid pd-g3">{work.projects.map(p=>{const meta=macroOf(metas,p.initiativeId);const mine=work.items.filter(i=>i.projectId===p.id&&i.status!=='Completada').length;const prog=officialProjectProgress(workspace.stages.filter(s=>s.projectId===p.id),p.planType);const mName=catalog.methodologies.find(m=>m.id===p.methodologyId)?.name;return <button type="button" key={p.id} className="pd-macro-card" style={{['--m' as string]:meta?.color??UNLINKED_META.color}} onClick={()=>onOpenProject(p.id)}><div className="pd-macro-top"><div><MacroTag meta={meta} compact/><h4>{p.name}</h4></div><Ring value={prog} size={48} color={meta?.color}/></div><span style={{display:'flex',gap:6,flexWrap:'wrap'}}><KindBadge kind={projectKind(p)}/>{mName&&<span className="pd-method">{mName}</span>}</span><Bar value={prog} color={meta?.color}/><small style={{color:'#51607d'}}>{mine} pendiente{mine===1?'':'s'} para {isOwn?'ti':member.name.split(' ')[0]} · vence {shortDate(p.dueDate)}</small></button>})}</div>:<Empty title="Aún no tienes proyectos" text="Cuando te asignen actividades o tareas, tus proyectos aparecerán aquí."/>}
+        {work.projects.length?<div className="pd-grid pd-g3">{work.projects.map(p=>{const meta=macroOf(metas,p.initiativeId);const mine=work.items.filter(i=>i.projectId===p.id&&i.status!=='Completada').length;const prog=officialProjectProgress(workspace.stages.filter(s=>s.projectId===p.id),p.planType);const mName=catalog.methodologies.find(m=>m.id===p.methodologyId)?.name;return <div key={p.id} className={`po-pcard ${projF===p.id?'on':''}`}><button type="button" className="pd-macro-card" aria-pressed={projF===p.id} title="Ver solo los pendientes de este proyecto" style={{['--m' as string]:meta?.color??UNLINKED_META.color}} onClick={()=>{setProjF(projF===p.id?'':p.id);if(projF!==p.id)setTimeout(()=>document.getElementById('po-mywork-list')?.scrollIntoView({behavior:'smooth',block:'start'}),50)}}><div className="pd-macro-top"><div><MacroTag meta={meta} compact/><h4>{p.name}</h4></div><Ring value={prog} size={48} color={meta?.color}/></div><span style={{display:'flex',gap:6,flexWrap:'wrap'}}><KindBadge kind={projectKind(p)}/>{mName&&<span className="pd-method">{mName}</span>}</span><Bar value={prog} color={meta?.color}/><small style={{color:'#51607d'}}>{mine} pendiente{mine===1?'':'s'} para {isOwn?'ti':member.name.split(' ')[0]} · vence {shortDate(p.dueDate)}</small></button><button type="button" className="po-pcard-open" onClick={()=>onOpenProject(p.id)}>Abrir proyecto <ExternalLink size={12}/></button></div>})}</div>:<Empty title="Aún no tienes proyectos" text="Cuando te asignen actividades o tareas, tus proyectos aparecerán aquí."/>}
       </section>
-      <section className="pd-card"><header style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}><div><h3>Actividades y tareas</h3><p>{items.length} elemento{items.length===1?'':'s'} {showDone?'(incluye completados)':'abiertos'}</p></div><label style={{display:'flex',gap:6,alignItems:'center',fontSize:13}}><input type="checkbox" checked={showDone} onChange={e=>setShowDone(e.target.checked)}/> Mostrar completados</label></header>
-        {!items.length?<Empty title="Tu bandeja está al día" text="Las actividades de tus proyectos y las tareas asignadas aparecerán aquí automáticamente."/>:view==='lista'?<div className="pd-list">{items.slice(0,limit).map(row)}{items.length>limit&&<Button onClick={()=>setLimit(n=>n+20)}>Mostrar {Math.min(20,items.length-limit)} más ({items.length-limit} restantes)</Button>}</div>:view==='tablero'?board:canvas}
+      <section className="pd-card" id="po-mywork-list"><header style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}><div><h3>{projF?`Pendientes de ${projectName(projF)}`:'Actividades y tareas'}</h3><p>{items.length} elemento{items.length===1?'':'s'} {showDone?'(incluye completados)':'abiertos'}{filtersOn?' · filtrados':''}</p></div><label style={{display:'flex',gap:6,alignItems:'center',fontSize:13}}><input type="checkbox" checked={showDone} onChange={e=>setShowDone(e.target.checked)}/> Mostrar completados</label></header>
+        <div className="po-filterbar" role="group" aria-label="Filtros de mi trabajo">
+          <label>Fecha<select value={dateF} onChange={e=>setDateF(e.target.value as DateFilter)}>{DATE_FILTERS.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+          {dateF==='range'&&<><label>Desde<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Hasta<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></>}
+          <label>Importancia<select value={impF} onChange={e=>setImpF(e.target.value)}><option value="all">Todas</option>{IMPORTANCE_ORDER.map(x=><option key={x}>{x}</option>)}</select></label>
+          <label>Proyecto<select value={projF} onChange={e=>setProjF(e.target.value)}><option value="">Todos</option>{(work?.projects??[]).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          {view==='lista'&&<label>Agrupar por<select value={groupBy} onChange={e=>setGroupBy(e.target.value as GroupBy)}><option value="fecha">Fecha</option><option value="proyecto">Proyecto</option><option value="importancia">Importancia</option><option value="estado">Estado</option><option value="ninguno">Sin agrupar</option></select></label>}
+          {filtersOn&&<button type="button" className="po-clear" onClick={clearFilters}><X size={13}/> Limpiar filtros</button>}
+        </div>
+        {!items.length?<Empty title="Tu bandeja está al día" text={filtersOn?'No hay elementos con estos filtros. Prueba ampliando la fecha o quitando el proyecto.':'Las actividades de tus proyectos y las tareas asignadas aparecerán aquí automáticamente.'}/>:view==='lista'?<div className="po-groups">{groups.map(g=><section key={g.id} className="po-group" aria-label={g.label||'Todos'}>{g.label&&<h4 className={`po-group-h ${g.id==='overdue'?'late':''}`}>{g.label}<em>{g.items.length}</em></h4>}<div className="pd-list">{g.items.slice(0,limit).map(row)}</div>{g.items.length>limit&&<Button onClick={()=>setLimit(n=>n+40)}>Mostrar más ({g.items.length-limit} restantes)</Button>}</section>)}</div>:view==='tablero'?board:canvas}
       </section></>}
     <Modal open={!!blocking} title="Reportar bloqueo" subtitle={blocking?.title??''} onClose={()=>setBlocking(null)} size="lg"><form className="pd-page" onSubmit={e=>{e.preventDefault();if(blocking){onRegisterBlocker(blocking.projectId,blocking.stageId,blocking.id,reason);setBlocking(null)}}}><p className="pd-sub">Describe la causa, el impacto y qué se necesita para desbloquearla. Se creará una incidencia en Riesgos y decisiones.</p><label className="pd-field">Descripción del bloqueo *<TextArea required minLength={10} value={reason} onChange={e=>setReason(e.target.value)}/></label><div className="modal-actions"><Button type="button" onClick={()=>setBlocking(null)}>Cancelar</Button><Button variant="primary" disabled={reason.trim().length<10}>Registrar bloqueo</Button></div></form></Modal>
   </div>;

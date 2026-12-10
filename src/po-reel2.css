@@ -1,0 +1,275 @@
+/* ProcessOne · Capa visual "reel 2" (claro, tarjetas redondeadas, menú flotante, pestañas en píldora).
+   Se importa AL FINAL. Solo cambia apariencia: no toca datos ni lógica.
+   Paleta: azul marino ITM; el rojo queda reservado para semáforos de alto riesgo; el ámbar marca "te necesita". */
+:root{
+  --r2-bg:#f1f4f9;--r2-card:#fff;--r2-line:#e3e9f3;--r2-navy:#102a5c;--r2-blue:#1565c0;
+  --r2-ink:#1b2a4a;--r2-muted:#5a6985;--r2-amber:#e0872b;--r2-amber-bg:#fff4e3;
+  --r2-r:18px;--r2-pill:999px;
+  --r2-sh:0 1px 2px #102a5c0a,0 8px 24px #102a5c0a;
+  --r2-sh-up:0 2px 4px #102a5c10,0 14px 32px #102a5c1a;
+  --r2-ease:cubic-bezier(.4,0,.2,1);
+  --pd-bg:var(--r2-bg);--pd-r:var(--r2-r);--pd-sh:var(--r2-sh);--pd-line:var(--r2-line);
+}
+html,body{background:var(--r2-bg)}
+.app-shell{background:var(--r2-bg)}
+
+/* ── Menú lateral: tarjeta clara flotante ── */
+.app-shell .sidebar{background:#fff;color:var(--r2-ink);border:1px solid var(--r2-line);box-shadow:0 10px 40px #102a5c1a}
+.app-shell .brand{border-bottom:1px solid var(--r2-line)}
+.app-shell .brand-symbol{background:var(--r2-navy)}
+.app-shell .brand-symbol span{background:#fff}
+.app-shell .brand-copy b{color:var(--r2-navy)}
+.app-shell .brand-copy em{color:var(--r2-blue)}
+.app-shell .brand-copy small{color:var(--r2-muted)!important}
+.app-shell .workspace-switcher{background:#f5f8fd;border-color:var(--r2-line)}
+.app-shell .workspace-avatar{background:var(--r2-navy)}
+.app-shell .workspace-switcher small{color:var(--r2-muted)!important}
+.app-shell .workspace-switcher b{color:var(--r2-ink)}
+.app-shell .workspace-switcher>svg{color:var(--r2-muted)}
+.app-shell .sidebar .nav-group-label{color:var(--r2-muted)}
+.app-shell .sidebar .nav-link{color:#33456b;border:0;border-radius:var(--r2-pill);padding:10px 14px;transition:background .25s var(--r2-ease),color .25s var(--r2-ease),box-shadow .25s var(--r2-ease)}
+.app-shell .sidebar .nav-link svg{color:#6b7c9b;transition:color .25s var(--r2-ease)}
+.app-shell .sidebar .nav-link:hover:not([aria-current="page"]){background:#eef3fb;color:var(--r2-navy);box-shadow:none}
+.app-shell .sidebar .nav-link:hover:not([aria-current="page"]) svg{color:var(--r2-blue)}
+.app-shell .sidebar .nav-link[aria-current="page"]{background:var(--r2-navy);color:#fff;border:0;box-shadow:0 6px 16px #102a5c38}
+.app-shell .sidebar .nav-link[aria-current="page"] svg{color:#fff}
+.app-shell .sidebar .nav-link:focus-visible{outline:3px solid #9ec1ee;outline-offset:2px}
+.app-shell .nav-count{background:#e6eefb;color:var(--r2-navy)}
+.app-shell .nav-link[aria-current="page"] .nav-count{background:#ffffff2e;color:#fff}
+.app-shell .po-nav-toggle{color:var(--r2-muted)}
+.app-shell .po-nav-toggle:hover{background:#eef3fb;color:var(--r2-navy)}
+.app-shell .po-nav-dot{background:var(--r2-blue)}
+.app-shell .po-nav-help{color:var(--r2-muted)}
+.app-shell .po-nav-help:hover,.app-shell .po-nav-help[aria-expanded=true]{background:#eef3fb;color:var(--r2-navy)}
+.app-shell .po-nav-helpbox{background:#f5f8fd;border-color:var(--r2-line);color:var(--r2-ink)}
+.app-shell .po-nav-helpbox li button:hover{background:#e9f0fb}
+.app-shell .po-nav-helpbox li b{color:var(--r2-navy)}
+.app-shell .po-nav-helpbox li span{color:var(--r2-muted)}
+.app-shell .po-nav-sep{background:var(--r2-line)}
+.app-shell .po-collapse-btn{background:#f5f8fd;border-color:var(--r2-line);color:var(--r2-navy)}
+.app-shell .po-collapse-btn:hover{background:#e9f0fb}
+.app-shell .sidebar-footer{border-top:1px solid var(--r2-line)}
+.app-shell .local-status b{color:var(--r2-ink)}
+.app-shell .local-status small{color:var(--r2-muted)}
+.app-shell .sidebar-footer>button{color:var(--r2-muted)}
+.app-shell .sidebar-footer>button:hover{color:var(--r2-navy)}
+.app-shell .sidebar-version{color:#8a98b3}
+.app-shell .sidebar-version span{color:var(--r2-blue)}
+
+@media(min-width:721px){
+  .app-shell .sidebar{inset:14px auto 14px 14px;width:240px;height:auto;border-radius:22px;overflow-y:auto;overscroll-behavior:contain}
+  .app-shell .main-area{margin-left:268px}
+  .app-shell.po-collapsed .sidebar{width:78px}
+  .app-shell.po-collapsed .main-area{margin-left:106px}
+  .app-shell.po-collapsed .sidebar .nav-link{padding:11px 0}
+}
+
+/* ── Barra superior ── */
+.app-shell .topbar{background:#f1f4f9ee;border-bottom:1px solid var(--r2-line)}
+.app-shell .topbar h1{color:var(--r2-navy)}
+.app-shell .po-topbar-help{border-radius:var(--r2-pill);border-color:var(--r2-line)}
+.app-shell .po-profile-select,.app-shell .po-search-trigger{border-radius:var(--r2-pill)}
+
+/* ── Tarjetas: más redondeadas, sombra suave, elevación al pasar el cursor ── */
+.app-shell .panel,.app-shell .pd-card,.app-shell .metric-card,.app-shell .pd-macro-card,.app-shell .pd-book,.app-shell .pd-toolbar,
+.app-shell .stage-card,.app-shell .pd-stat{border-radius:var(--r2-r);border-color:var(--r2-line);box-shadow:var(--r2-sh)}
+.app-shell .pd-item,.app-shell .pd-kcard,.app-shell .pd-node,.app-shell .pd-node-btn{border-radius:14px}
+.app-shell .pd-macro-card,.app-shell .pd-item,.app-shell .pd-kcard,.app-shell .metric-card,.app-shell .pd-stat.click{transition:transform .22s var(--r2-ease),box-shadow .22s var(--r2-ease),border-color .22s var(--r2-ease)}
+.app-shell .pd-macro-card:hover,.app-shell .pd-item:hover,.app-shell .metric-button:hover .metric-card{transform:translateY(-2px);box-shadow:var(--r2-sh-up)}
+.app-shell .pd-col{background:#e8eef8;border-radius:var(--r2-r)}
+.app-shell .pd-canvas,.app-shell .pd-arena{border-radius:var(--r2-r)}
+
+/* ── Botones, campos y píldoras ── */
+.app-shell .button,.app-shell .top-add-button,.app-shell .pd-mini{border-radius:var(--r2-pill)}
+.app-shell .button-primary,.app-shell .top-add-button{background:var(--r2-navy);border-color:var(--r2-navy);color:#fff;box-shadow:0 6px 16px #102a5c2e}
+.app-shell .button-primary:hover,.app-shell .top-add-button:hover{background:#1a3a7a;transform:translateY(-1px)}
+.app-shell .input,.app-shell .pd-field select,.app-shell .pd-field input,.app-shell .filter-select{border-radius:12px;border-color:#cfd9ea}
+.app-shell .search-box{border-radius:var(--r2-pill)}
+.app-shell .badge,.app-shell .pd-pill,.app-shell .pd-tag{border-radius:var(--r2-pill)}
+
+/* ── Selectores segmentados y pestañas en píldora (el activo se rellena en azul marino) ── */
+.app-shell .pd-seg,.app-shell .view-switch{background:#fff;border:1px solid var(--r2-line);border-radius:var(--r2-pill);padding:3px;box-shadow:var(--r2-sh)}
+.app-shell .pd-seg button,.app-shell .view-switch button{border-radius:var(--r2-pill);transition:background .25s var(--r2-ease),color .25s var(--r2-ease),box-shadow .25s var(--r2-ease)}
+.app-shell .pd-seg button:hover:not(.on),.app-shell .view-switch button:hover:not(.view-active){background:#eef3fb;color:var(--r2-navy)}
+.app-shell .pd-seg button.on,.app-shell .view-switch button.view-active{background:var(--r2-navy);color:#fff;box-shadow:0 4px 12px #102a5c33}
+.app-shell .pd-seg em{background:#e6eefb;color:var(--r2-navy)}
+.app-shell .pd-seg button.on em{background:#ffffff2e;color:#fff}
+
+/* ── Tablas ── */
+.app-shell .data-table th{background:#f6f9fd}
+.app-shell .data-table tbody tr{transition:background .2s var(--r2-ease)}
+
+/* ── "Te necesita" y "Próximo": tarjetas de atención (ámbar, nunca rojo) ── */
+.pd-needs{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}
+@media(max-width:980px){.pd-needs{grid-template-columns:1fr}}
+.pd-needs-card{background:var(--r2-card);border:1px solid var(--r2-line);border-radius:var(--r2-r);box-shadow:var(--r2-sh);padding:16px;display:grid;gap:12px;align-content:start;min-width:0}
+.pd-needs-card>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pd-needs-card h3{margin:0;font-size:15px;color:var(--r2-navy)}
+.pd-needs-card header p{margin:2px 0 0;font-size:12px;color:var(--r2-muted)}
+.pd-needs-count{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;border-radius:var(--r2-pill);background:var(--r2-amber-bg);color:#8f5207;font-size:12px;font-weight:800}
+.pd-needs-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.pd-needs-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:#fbfcfe;border:1px solid var(--r2-line);border-radius:14px;padding:10px 12px;cursor:pointer;transition:transform .2s var(--r2-ease),box-shadow .2s var(--r2-ease),border-color .2s var(--r2-ease)}
+.pd-needs-row:hover{transform:translateY(-1px);box-shadow:var(--r2-sh-up);border-color:#c5d3ea}
+.pd-needs-row:focus-visible{outline:none;box-shadow:var(--pd-focus)}
+.pd-needs-ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--r2-amber-bg);color:#b86e0a}
+.pd-needs-ico.next{background:#e6f0fc;color:var(--r2-blue)}
+.pd-needs-row strong{display:block;font-size:13px;color:var(--r2-ink);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-needs-row small{display:block;font-size:12px;color:var(--r2-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-needs-when{font-size:12px;font-weight:700;color:var(--r2-muted);white-space:nowrap}
+.pd-needs-when.soon{color:#8f5207}
+.pd-needs-empty{margin:0;padding:18px 10px;text-align:center;font-size:13px;color:var(--r2-muted);border:2px dashed var(--r2-line);border-radius:14px;background:#fbfcfe}
+
+@media(prefers-reduced-motion:reduce){
+  .app-shell .pd-macro-card:hover,.app-shell .pd-item:hover,.app-shell .metric-button:hover .metric-card,.pd-needs-row:hover{transform:none}
+}
+
+/* Móvil: evita desbordamiento horizontal en el panel */
+@media (max-width:720px){
+  .main-area{min-width:0;max-width:100vw;overflow-x:hidden}
+  .pd-grid>*,.pd-toolbar,.pd-animal-hero,.pd-split>*{min-width:0;max-width:100%}
+  .pd-grid.pd-g3{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:720px){
+  .pd-page{grid-template-columns:minmax(0,1fr)}
+  .pd-page>*{min-width:0}
+}
+
+/* Tareas dentro de la ficha de actividad */
+.po-atasks-bar{height:8px;border-radius:999px;background:#e6ecf5;overflow:hidden;margin:2px 0 10px}
+.po-atasks-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--r2-blue,#1565c0),#2e8bd8);transition:width .3s var(--r2-ease,ease)}
+.po-atasks-list{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.po-atasks-list li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #e3e9f3;border-radius:12px;background:#fff;font-size:13px;color:#102a5c}
+.po-atasks-list li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.po-atasks-list li.done span{color:#7a8aa5;text-decoration:line-through}
+.po-atasks-check{flex:none;width:20px;height:20px;border-radius:7px;border:1.5px solid #b7c4da;background:#fff;display:grid;place-items:center;padding:0;cursor:pointer;color:#fff}
+.po-atasks-list li.done .po-atasks-check{background:#1f9d6b;border-color:#1f9d6b}
+.po-atasks-del{flex:none;border:0;background:transparent;color:#8a98b0;border-radius:8px;width:28px;height:28px;display:grid;place-items:center;cursor:pointer;padding:0}
+.po-atasks-del:hover{background:#eef3fb;color:#102a5c}
+.po-atasks-add{display:flex;gap:8px;align-items:center}.po-atasks-add input{flex:1;min-width:0}
+.po-drawer-progress input:disabled{opacity:.55;cursor:not-allowed}
+
+/* ===== Tareas del equipo: misma escala tipográfica y formas que "Mi trabajo" ===== */
+.task-table-panel{border-radius:var(--r2-radius,18px)}
+.task-filter-bar .input,.task-filter-bar .filter-select{height:40px;min-height:40px;border-radius:999px!important;padding:0 14px!important;font-size:13px!important}
+.task-filter-bar .task-search{border-radius:999px}
+.task-summary-tile{border-radius:16px}
+.task-summary-tile small{font-size:12.5px}
+.task-summary-tile b{font-size:18px;color:#102a5c}
+/* Controles pequeños: anulan el min-height de 40px de .icon-button / button */
+.task-title-cell .task-complete-toggle,.po-tl-check{width:20px;height:20px;min-width:20px;min-height:20px;max-width:20px;max-height:20px;padding:0;border-radius:50%;border:1.5px solid #aab7cf;background:#fff;display:grid;place-items:center;flex:none;align-self:center;margin:0}
+.task-title-cell .task-complete-toggle.done,.po-tl-check.done{background:#1f9d6b;border-color:#1f9d6b}
+.small-icon-button{width:32px;height:32px;min-width:32px;min-height:32px;border-radius:50%;padding:0;display:grid;place-items:center}
+.po-tl-plus{width:30px;height:30px;min-width:30px;min-height:30px;border-radius:50%;display:grid;place-items:center;padding:0}
+/* Lista */
+.po-tl-group h4{font-size:14px}
+.po-tl-group h4 em{font-size:12px}
+.po-tl-head,.po-tl-row{grid-template-columns:minmax(240px,1fr) 150px 110px 120px 130px;gap:12px;padding:10px 12px}
+.po-tl-head{font-size:11.5px}
+.po-tl-row{font-size:13.5px;border-radius:12px;border-bottom-color:#eef2f8}
+.po-tl-title b{font-size:14.5px;font-weight:700;color:#102a5c}
+.po-tl-title small{font-size:12.5px}
+.po-tl-owner{font-size:13.5px;gap:8px}
+.po-tl-owner em{font-size:13px;color:#7a8aa5;white-space:nowrap}
+.po-tl-prog{height:22px;border-radius:999px;background:#e8eef7}
+.po-tl-prog i{background:linear-gradient(90deg,#9cc4f0,#6fa8e6)}
+.po-tl-prog b{font-size:12px;line-height:22px;padding-left:10px;font-weight:700;color:#102a5c}
+.po-tl-addbtn{font-size:13px}
+/* Tabla */
+.task-table td,.task-table th{font-size:13.5px!important}
+.task-table th{font-size:11.5px!important}
+.task-table td{padding:12px 12px}
+.task-title-cell{max-width:340px;gap:10px;align-items:center}
+.task-title-cell b{font-size:14.5px;font-weight:700;color:#102a5c}
+.task-title-cell small,.task-table small,.task-table td small{font-size:12.5px!important;color:#6b7a96}
+.task-title-cell b.task-done-text{color:#8a98b0}
+.project-cell-name{font-size:13.5px;color:#102a5c}
+.member-inline>span:last-child,.member-inline small{font-size:13px!important;color:#46556f}
+.status-select,.task-table select,.kanban-card select{height:34px;min-height:34px;border:1px solid #d9e2f0;background:#fff;color:#102a5c;border-radius:999px;padding:0 28px 0 12px;font-size:13px!important;font-weight:600;max-width:150px}
+.hours-cell>b{font-size:13px;color:#102a5c}
+.hours-cell>b small{font-size:12px!important}
+.hours-cell .progress-track{height:5px;margin-top:6px;border-radius:999px}
+.row-actions{gap:6px}
+.timer-button,.kanban-timer{height:32px;min-height:32px;min-width:32px;border-radius:999px;padding:0 12px;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #d9e2f0;background:#fff;color:#102a5c}
+.timer-button:hover,.timer-button-active,.kanban-timer:hover{border-color:#a9d9c6;background:#eefaf4;color:#16805a}
+/* Tablero */
+.kanban-board{grid-template-columns:repeat(4,minmax(260px,1fr));gap:14px;padding:16px;min-width:1100px}
+.kanban-column{border-radius:18px;background:#f4f7fc;border-color:#e6edf7;padding:12px;font-size:13.5px}
+.kanban-column>header{padding:2px 4px 12px;gap:8px}
+.kanban-column>header>span{font-size:14px;font-weight:700;color:#102a5c}
+.kanban-column>header>span i{width:9px;height:9px}
+.kanban-column>header>b{min-width:24px;height:22px;border-radius:999px;font-size:12px;padding:0 6px}
+.kanban-column>header button{width:30px;height:30px;min-width:30px;min-height:30px;border-radius:50%;padding:0}
+.kanban-card{border-radius:14px;padding:14px;gap:0;border-color:#e3e9f3;box-shadow:0 2px 8px #1a2c5a0d;transition:transform .18s var(--r2-ease),box-shadow .18s var(--r2-ease)}
+.kanban-card:hover{transform:translateY(-2px);box-shadow:0 8px 20px #1a2c5a14}
+.kanban-task-title{font-size:14.5px;font-weight:700;color:#102a5c;padding:8px 0 0;line-height:1.35}
+.kanban-task-title:hover{color:#1565c0}
+.kanban-project{font-size:12.5px;color:#6b7a96;margin-top:4px}
+.kanban-card>p{font-size:13px;color:#5c6b86;margin:8px 0 0}
+.kanban-subtasks{margin-top:10px;padding-top:10px;gap:6px}
+.kanban-subtasks button{font-size:12.5px;max-width:100%;color:#6b7a96}
+.kanban-card-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #eef2f8;font-size:13px}
+.kanban-card-bottom .member-inline small{font-size:13px!important}
+.kanban-due{font-size:12.5px;color:#6b7a96}
+.kanban-card-footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.kanban-hours{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:#46556f;margin-right:auto}
+.kanban-card select{max-width:130px}
+.kanban-drop-hint{font-size:13px;color:#8a98b0;border-radius:14px}
+/* Insignias de prioridad iguales a las de Mi trabajo */
+.badge-priority-baja,.badge-priority-media,.badge-priority-alta,.badge-priority-urgente{font-size:12px;font-weight:800;padding:4px 11px;border-radius:999px}
+.badge-priority-baja{background:#e5f7ee;color:#178058}
+.badge-priority-media{background:#e8f0fd;color:#2a4d9b}
+.badge-priority-alta{background:#fff3df;color:#986515}
+.badge-priority-urgente{background:#ffe6d2;color:#a8500f}
+.th-sort{border:0;background:transparent;font:inherit;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8993a5;display:inline-flex;align-items:center;gap:5px;padding:0;min-height:0;cursor:pointer;border-radius:8px}
+.th-sort:hover{color:#102a5c}
+.task-table{min-width:980px}
+.task-table .project-cell-name{white-space:normal;overflow:visible;text-overflow:clip;max-width:200px;line-height:1.35}
+.task-table td>b,.task-table td>small{max-width:200px}
+.task-table td>small{white-space:normal}
+.task-title-cell{max-width:300px}
+
+/* ===== Gantt de KPIs y reportes ===== */
+.po-gantt-panel{background:#fff;border:1px solid #e3e9f3;border-radius:var(--r2-radius,18px);padding:22px;box-shadow:0 4px 18px #1a2c5a0a}
+.po-gantt-panel .po-alignment-title{flex-direction:row;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.po-gantt-panel .eyebrow{font-size:11.5px;letter-spacing:.12em;font-weight:800;color:#5c6b86}
+.po-gantt-panel .po-alignment-title h2{font-size:22px;color:#102a5c;margin:6px 0}
+.po-gantt-panel .po-alignment-title p{font-size:13.5px;color:#5c6b86;margin:0;max-width:720px}
+.po-gantt-panel .po-gov-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;margin:0 0 12px;padding:14px;background:#f4f7fc;border-radius:16px}
+.po-gantt-panel .po-gov-filters label{font-size:12px;font-weight:700;color:#5c6b86;min-width:0;display:grid;gap:6px}
+.po-gantt-panel .po-gov-filters .input,.po-gantt-panel .po-gov-filters select,.po-gantt-panel .po-gov-filters input{height:40px;min-height:40px;border-radius:999px;border:1px solid #d9e2f0;padding:0 14px;font-size:13px;color:#102a5c;background:#fff;width:100%}
+.po-gantt-panel .po-gov-filters label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:40px;font-size:13px;color:#102a5c}
+.po-gantt-panel .po-gov-filters input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;accent-color:#1565c0}
+.po-gantt-panel .po-gov-filters .button,.po-gantt-panel .po-gov-filters button{height:40px;min-height:40px;border-radius:999px;padding:0 16px;border:1px solid #d9e2f0;background:#fff;color:#102a5c;font-size:13px;font-weight:600}
+.po-gantt-panel>p{font-size:13px;color:#5c6b86;margin:8px 0 12px}
+.po-gantt-frame{border:1px solid #e3e9f3;border-radius:16px}
+.po-gantt-fixed-header{background:#f4f7fc;box-shadow:0 1px 0 #dbe5f3}
+.po-gantt-fixed-footer{background:#f4f7fc;border-top:1px solid #e3e9f3;color:#102a5c;font-size:12.5px;padding:14px 16px}
+.po-gantt-fixed-footer .po-gantt-legend i{border-radius:999px;width:12px;height:12px}
+.po-gantt-panel .po-macro-stats>div{background:#f4f7fc;border-radius:14px;padding:14px 16px}
+.po-gantt-panel .po-macro-stats small{font-size:12.5px;color:#5c6b86}
+.po-gantt-panel .po-macro-stats strong{font-size:24px;color:#102a5c}
+.po-gantt-panel h3{font-size:15px;color:#102a5c}
+
+/* Contención de ancho: las tablas anchas se desplazan dentro de su tarjeta, no en toda la página */
+.main-content,.page-stack,.pd-page{min-width:0}
+.main-area{min-width:0}
+.main-content{max-width:100%}
+.po-sheet-scroll,.table-scroll{max-width:100%;border-radius:16px;border-color:#e3e9f3}
+.pd-page{grid-template-columns:minmax(0,1fr)}
+.pd-page>*{min-width:0}
+
+/* ===== Armonización global: páginas administrativas (Usuarios, Gobierno, Automatización, Datos) ===== */
+.itm-planning-panel{border-radius:var(--r2-radius,18px);border:1px solid #e3e9f3;background:#fff;box-shadow:0 4px 18px #1a2c5a0a}
+.po-macro-tabs{display:inline-flex;gap:4px;padding:4px;border:1px solid #e3e9f3;background:#fff;border-radius:999px;margin:6px 0 14px;flex-wrap:wrap}
+.po-macro-tabs button{border:0;background:transparent;color:#5c6b86;border-radius:999px;min-height:34px;padding:0 16px;font-size:13px;font-weight:600;cursor:pointer;transition:background .18s var(--r2-ease),color .18s var(--r2-ease)}
+.po-macro-tabs button:hover{background:#eef3fb;color:#102a5c}
+.po-macro-tabs button[aria-pressed=true],.po-macro-tabs button[aria-selected=true],.po-macro-tabs button.on,.po-macro-tabs button.active{background:var(--r2-navy);color:#fff}
+.input,.textarea,select.input{border-radius:12px;border-color:#d9e2f0;font-size:13.5px;color:#102a5c}
+.input:focus,.textarea:focus{outline:2px solid #1565c0;outline-offset:1px;border-color:#1565c0}
+select.input{border-radius:999px;padding-left:14px}
+.button,.top-add-button{border-radius:999px;font-weight:600}
+.top-add-button{padding:0 18px;min-height:40px;justify-content:center}
+.button-secondary{background:#fff;border:1px solid #d9e2f0;color:#102a5c}
+.button-secondary:hover{background:#eef3fb}
+.po-macro-stats>div{background:#f4f7fc;border-radius:14px}
+.po-macro-stats strong{color:#102a5c}
