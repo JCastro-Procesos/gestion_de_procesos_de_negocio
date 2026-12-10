@@ -1,3 +1,4 @@
+import {applyDeliverableWeights} from '../domain/deliverableWeights';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import type {Workspace,WorkspaceAction} from '../domain/model';
 import {createEmptyWorkspace} from '../data/storage';
@@ -25,21 +26,21 @@ export function useSharedWorkspace(){
  },[fail]);
  const reload=useCallback(async()=>{
   if(saving.current||pending.current)throw new Error('Espera a que termine el guardado antes de actualizar el espacio');
-  const run=++generation.current;const result=await api<SharedWorkspace>('workspace');if(run!==generation.current||!mounted.current)return;revision.current=result.revision;current.current=result.workspace??createEmptyWorkspace();loaded.current=true;blocked.current=false;
+  const run=++generation.current;const result=await api<SharedWorkspace>('workspace');if(run!==generation.current||!mounted.current)return;revision.current=result.revision;current.current=applyDeliverableWeights(result.workspace??createEmptyWorkspace());loaded.current=true;blocked.current=false;
   if(mounted.current){setWorkspace(current.current);setLoading(false);setStorageError('');setSyncWarning('');setSaveStatus('saved');setLastSavedAt(new Date().toISOString())}
  },[]);
  useEffect(()=>{mounted.current=true;void reload().catch(e=>{fail(e);setLoading(false)});return()=>{mounted.current=false;generation.current++}},[reload,fail]);
  useEffect(()=>{let inFlight=false;const refresh=async()=>{
   if(inFlight||!loaded.current||blocked.current||saving.current||pending.current||document.visibilityState==='hidden')return;
   inFlight=true;const before=revision.current;
-  try{const result=await api<SharedWorkspace>('workspace');if(!mounted.current)return;setSyncWarning('');if(shouldApplyRemote({loaded:loaded.current,blocked:blocked.current,saving:saving.current,hasPending:!!pending.current,startRevision:before,currentRevision:revision.current,remoteRevision:result.revision,hasRemoteWorkspace:!!result.workspace})&&result.workspace){revision.current=result.revision;current.current=result.workspace;setWorkspace(result.workspace);setLastSavedAt(new Date().toISOString())}}
+  try{const result=await api<SharedWorkspace>('workspace');if(!mounted.current)return;setSyncWarning('');if(shouldApplyRemote({loaded:loaded.current,blocked:blocked.current,saving:saving.current,hasPending:!!pending.current,startRevision:before,currentRevision:revision.current,remoteRevision:result.revision,hasRemoteWorkspace:!!result.workspace})&&result.workspace){revision.current=result.revision;const normalized=applyDeliverableWeights(result.workspace);current.current=normalized;setWorkspace(normalized);setLastSavedAt(new Date().toISOString())}}
   catch{if(mounted.current)setSyncWarning('No se pudo comprobar la versión remota. Los datos visibles pueden estar desactualizados.');}finally{inFlight=false}
  };const timer=window.setInterval(refresh,SYNC_INTERVAL_MS);const visible=()=>{if(document.visibilityState==='visible')void refresh()};document.addEventListener('visibilitychange',visible);window.addEventListener('focus',visible);return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',visible);window.removeEventListener('focus',visible)}},[]);
  useEffect(()=>{const leave=(event:BeforeUnloadEvent)=>{if(saving.current||pending.current||(blocked.current&&loaded.current)){event.preventDefault();event.returnValue=''}};window.addEventListener('beforeunload',leave);return()=>window.removeEventListener('beforeunload',leave)},[]);
  const update=useCallback((action:WorkspaceAction):Promise<void>=>{
   let promise:Promise<void>;
   if(!loaded.current||blocked.current)promise=Promise.reject(new Error('El guardado está bloqueado. Conserva el borrador y carga la versión del servidor.'));
-  else{try{const next=action(current.current);if(next===current.current)return Promise.resolve();generation.current++;current.current=next;setWorkspace(next);setSaveStatus('saving');promise=new Promise((resolve,reject)=>{const waiters=[...(pending.current?.waiters??[]),{resolve,reject}];pending.current={workspace:next,waiters}});void flush()}catch(e){promise=Promise.reject(e)}}
+  else{try{const next=applyDeliverableWeights(action(current.current));if(next===current.current)return Promise.resolve();generation.current++;current.current=next;setWorkspace(next);setSaveStatus('saving');promise=new Promise((resolve,reject)=>{const waiters=[...(pending.current?.waiters??[]),{resolve,reject}];pending.current={workspace:next,waiters}});void flush()}catch(e){promise=Promise.reject(e)}}
   // Legacy callbacks may ignore the promise; explicit consumers can await acknowledgement.
   void promise.catch(()=>{});return promise;
  },[flush]);

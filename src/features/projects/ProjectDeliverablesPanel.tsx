@@ -3,12 +3,15 @@ import {Check, ChevronDown, CircleAlert, Link2, Plus, X} from 'lucide-react';
 import type {Deliverable, DeliverableStatus, Project, Stage, Workspace} from '../../domain/model';
 import {availableFromCatalog, canSetStatus, coverage, decide, fromCatalog, proposed} from '../../domain/deliverables';
 import {useSharedControls} from '../../app/ProjectControlsContext';
+import {stageUnits} from '../../domain/deliverableWeights';
 
 const STATUS_TONE: Record<DeliverableStatus, string> = {'Propuesto': 'warn', 'Aprobado': 'ok', 'En elaboración': 'run', 'Entregado': 'ok', 'Rechazado': 'off'};
 const EDITABLE: DeliverableStatus[] = ['En elaboración', 'Entregado'];
 
 /** Entregables del proyecto por etapa: se eligen del catálogo de la metodología o se proponen y esperan aprobación de Gerencia. */
-export function ProjectDeliverablesPanel({workspace, project, stages, catalog, authorName}: {workspace: Workspace; project: Project; stages: Stage[]; catalog: string[]; authorName: string}) {
+export function ProjectDeliverablesPanel({workspace, project, stages, catalog, authorName, stageId}: {workspace: Workspace; project: Project; stages: Stage[]; catalog: string[]; authorName: string; stageId?: string}) {
+  /* Con stageId se muestra dentro de la tarjeta de esa etapa (sin encabezado propio y siempre abierto). */
+  const embedded = !!stageId;
   const shared = useSharedControls();
   const [open, setOpen] = useState(false);
   const [openStages, setOpenStages] = useState<Set<string>>(new Set());
@@ -20,6 +23,8 @@ export function ProjectDeliverablesPanel({workspace, project, stages, catalog, a
   const list = project.deliverables ?? [];
   const cov = coverage(project, stages);
   const missing = cov.filter(c => !c.hasDeliverable);
+  const visible = embedded ? cov.filter(c => c.stageId === stageId) : cov;
+  const isOpen = embedded || open;
   const saveAll = (next: Deliverable[]) => { void shared.update(w => ({...w, projects: w.projects.map(p => p.id === project.id ? {...p, deliverables: next, updatedAt: new Date().toISOString()} : p)})); };
   const patch = (id: string, change: Partial<Deliverable>) => saveAll(list.map(d => d.id === id ? {...d, ...change} : d));
   const reset = () => { setAdding(null); setPick(''); setName(''); setDesc(''); setMode('catalogo'); };
@@ -29,23 +34,24 @@ export function ProjectDeliverablesPanel({workspace, project, stages, catalog, a
     reset();
   };
   const disabled = !shared.canEdit || shared.blocked;
-  return <section className={`po-deliv ${open ? 'is-open' : 'is-closed'}`} aria-label="Entregables del proyecto">
-    <button type="button" className="po-deliv-toggle" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+  return <section className={`po-deliv ${isOpen ? 'is-open' : 'is-closed'} ${embedded ? 'po-deliv-embedded' : ''}`} aria-label="Entregables del proyecto">
+    {!embedded && <button type="button" className="po-deliv-toggle" aria-expanded={open} onClick={() => setOpen(o => !o)}>
       <span className="po-deliv-toggle-text"><span className="po-deliv-title">Entregables del proyecto</span>{open && <span className="po-deliv-desc">Cada etapa debe tener al menos un entregable. Elígelos del marco de trabajo de la metodología o propón uno nuevo; los propuestos esperan la aprobación de Gerencia.</span>}</span>
       <span className={`po-deliv-count ${missing.length ? 'warn' : 'ok'}`}>{cov.length - missing.length} de {cov.length} etapas con entregable</span>
-      <ChevronDown size={18} className="po-deliv-chevron" aria-hidden="true"/></button>
-    {open && missing.length > 0 && <p className="po-deliv-alert" role="status"><CircleAlert size={15}/> Falta entregable en: {missing.map(m => m.stageName).join(' · ')}</p>}
-    {open && cov.map(c => {
+      <ChevronDown size={18} className="po-deliv-chevron" aria-hidden="true"/></button>}
+    {isOpen && !embedded && missing.length > 0 && <p className="po-deliv-alert" role="status"><CircleAlert size={15}/> Falta entregable en: {missing.map(m => m.stageName).join(' · ')}</p>}
+    {isOpen && visible.map(c => {
       const stage = stages.find(s => s.id === c.stageId)!;
       const items = list.filter(d => d.stageId === c.stageId);
       const options = availableFromCatalog(catalog, project, c.stageId);
-      const stageOpen = openStages.has(c.stageId) || adding === c.stageId;
+      const stageOpen = embedded || openStages.has(c.stageId) || adding === c.stageId;
+      const unitOf = new Map(stageUnits(stage, list).map(u => [u.id, u]));
       return <div key={c.stageId} className="po-deliv-stage">
-        <h4><button type="button" className="po-deliv-stage-toggle" aria-expanded={stageOpen} onClick={() => toggleStage(c.stageId)}><ChevronDown size={15} className="po-deliv-chevron" aria-hidden="true"/><span className={`po-deliv-dot ${c.hasDeliverable ? 'ok' : 'warn'}`}/>{stage.order}. {stage.name}<em>{c.delivered}/{c.total} entregados</em></button>
+        <h4>{embedded ? <span className="po-deliv-stage-title"><span className={`po-deliv-dot ${c.hasDeliverable ? 'ok' : 'warn'}`}/>Entregables de la etapa<em>{c.delivered}/{c.total} entregados{!c.hasDeliverable ? ' · falta al menos uno' : ''}</em></span> : <button type="button" className="po-deliv-stage-toggle" aria-expanded={stageOpen} onClick={() => toggleStage(c.stageId)}><ChevronDown size={15} className="po-deliv-chevron" aria-hidden="true"/><span className={`po-deliv-dot ${c.hasDeliverable ? 'ok' : 'warn'}`}/>{stage.order}. {stage.name}<em>{c.delivered}/{c.total} entregados</em></button>}
           <button type="button" className="po-deliv-add" disabled={disabled} onClick={() => { setOpenStages(cur => new Set(cur).add(c.stageId)); setAdding(adding === c.stageId ? null : c.stageId); setPick(options[0] ?? ''); setMode(options.length ? 'catalogo' : 'nuevo'); }}><Plus size={13}/> Agregar</button></h4>
         {stageOpen && items.length === 0 && adding !== c.stageId && <p className="po-deliv-empty">Aún no hay entregable en esta etapa.</p>}
         {stageOpen && items.map(d => <div key={d.id} className={`po-deliv-row ${d.status === 'Rechazado' ? 'rejected' : ''}`}>
-          <div className="po-deliv-main"><b>{d.name}</b><small>{d.source === 'Catálogo' ? 'Del catálogo de la metodología' : `Propuesto por ${d.proposedBy || 'el equipo'}`}{d.description ? ` · ${d.description}` : ''}{d.decidedBy ? ` · ${d.status === 'Rechazado' ? 'Rechazado' : 'Aprobado'} por ${d.decidedBy}` : ''}</small></div>
+          <div className="po-deliv-main"><b>{d.name}</b><small>{(() => { const u = unitOf.get(d.id); return u ? `Pesa ${Math.round(u.weight)}% de la etapa · ${u.activities ? `${u.activities} actividad${u.activities === 1 ? '' : 'es'} ligada${u.activities === 1 ? '' : 's'}` : 'sin actividades ligadas (avanza al marcarlo Entregado)'} · ` : ''; })()}{d.source === 'Catálogo' ? 'Del catálogo de la metodología' : `Propuesto por ${d.proposedBy || 'el equipo'}`}{d.description ? ` · ${d.description}` : ''}{d.decidedBy ? ` · ${d.status === 'Rechazado' ? 'Rechazado' : 'Aprobado'} por ${d.decidedBy}` : ''}</small></div>
           {d.status === 'Propuesto' || d.status === 'Rechazado'
             ? <span className="po-deliv-actions"><span className={`po-deliv-pill ${STATUS_TONE[d.status]}`}>{d.status === 'Propuesto' ? 'Pendiente de aprobación' : 'Rechazado'}</span>
                 {d.status === 'Propuesto' && shared.canAuthorize && <><button type="button" className="po-deliv-ok" onClick={() => saveAll(list.map(x => x.id === d.id ? decide(x, true, authorName) : x))}><Check size={13}/> Aprobar</button><button type="button" className="po-deliv-no" onClick={() => saveAll(list.map(x => x.id === d.id ? decide(x, false, authorName) : x))}><X size={13}/> Rechazar</button></>}

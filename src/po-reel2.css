@@ -315,3 +315,12 @@ select.input{border-radius:999px;padding-left:14px}
 .po-deliv-stage>h4{display:flex;align-items:center;gap:8px}
 .po-deliv-stage-toggle{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:8px;cursor:pointer;font:inherit;color:inherit;padding:4px 0}
 @media (prefers-reduced-motion:reduce){.po-deliv-chevron{transition:none}}
+
+/* ───── Entregables dentro de cada etapa ───── */
+.po-deliv.po-deliv-embedded{border:1px dashed #cfd9ee;background:#f9fbff;border-radius:16px;padding:12px 14px;margin:4px 0 10px;box-shadow:none}
+.po-deliv-embedded .po-deliv-stage{border-top:0;padding-top:0}
+.po-deliv-stage-title{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-weight:700}
+.po-act-deliv{display:grid;gap:3px;margin-top:6px;max-width:300px}
+.po-act-deliv>span{font-size:11px;font-weight:700;color:#5a6b8c;letter-spacing:.02em}
+.po-act-deliv .compact-input{min-height:32px;font-size:12.5px}
+.stage-controls input[type=range]:disabled{opacity:.55;cursor:not-allowed}
