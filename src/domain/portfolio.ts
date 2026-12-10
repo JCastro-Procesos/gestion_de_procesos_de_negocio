@@ -71,11 +71,11 @@ export function macroOf(metas: readonly MacroMeta[], id: number | null | undefin
 
 /* ───────────── Etapas y estados ───────────── */
 
-export const STAGE_STATUS_ORDER: readonly StageStatus[] = ['Por iniciar', 'En curso', 'En revisión', 'Bloqueada', 'Completada'];
+export const STAGE_STATUS_ORDER: readonly StageStatus[] = ['Por iniciar', 'En curso', 'En revisión', 'En espera', 'Bloqueada', 'Congelada', 'Cancelada', 'Completada'];
 export const BOARD_STATUSES: readonly StageStatus[] = ['Por iniciar', 'En curso', 'En revisión', 'Completada'];
 export const TASK_STATUSES: readonly TaskStatus[] = ['Por Hacer', 'En Proceso', 'En Revisión', 'Completado'];
 export const TASK_TO_STAGE_STATUS: Record<TaskStatus, StageStatus> = { 'Por Hacer': 'Por iniciar', 'En Proceso': 'En curso', 'En Revisión': 'En revisión', Completado: 'Completada' };
-export const STAGE_TO_TASK_STATUS: Record<StageStatus, TaskStatus> = { 'Por iniciar': 'Por Hacer', 'En curso': 'En Proceso', 'En revisión': 'En Revisión', Completada: 'Completado', Bloqueada: 'Por Hacer' };
+export const STAGE_TO_TASK_STATUS: Record<StageStatus, TaskStatus> = { 'Por iniciar': 'Por Hacer', 'En curso': 'En Proceso', 'En revisión': 'En Revisión', Completada: 'Completado', Bloqueada: 'Por Hacer', 'En espera': 'En Proceso', Congelada: 'Por Hacer', Cancelada: 'Por Hacer' };
 export const isDone = (s: StageStatus) => s === 'Completada';
 const today = () => new Date().toISOString().slice(0, 10);
 const addDays = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };
@@ -84,7 +84,7 @@ const addDays = (days: number) => { const d = new Date(); d.setDate(d.getDate() 
 export function currentStage(stages: readonly Stage[]): Stage | null {
   const sorted = [...stages].sort((a, b) => a.order - b.order);
   if (!sorted.length) return null;
-  return sorted.find(s => ['En curso', 'En revisión', 'Bloqueada'].includes(s.status)) ?? sorted.find(s => s.status !== 'Completada') ?? null;
+  return sorted.find(s => ['En curso', 'En revisión', 'Bloqueada'].includes(s.status)) ?? sorted.find(s => s.status !== 'Completada' && !isInactive(s.status)) ?? null;
 }
 export const projectIsComplete = (stages: readonly Stage[]) => stages.length > 0 && stages.every(s => s.status === 'Completada');
 
@@ -95,10 +95,13 @@ export interface WorkItem {
   title: string; detail: string; status: StageStatus; ownerId: string; dueDate: string; overdue: boolean; dueSoon: boolean;
   priority?: TaskPriority; progress?: number; evidenceUrl?: string; source?: 'Metodología' | 'Macroiniciativa' | 'Manual'; hours?: { actual: number; estimated: number };
 }
-const isOpen = (s: StageStatus) => s !== 'Completada';
+/** Congelada y Cancelada salen del trabajo pendiente; En espera sigue abierta pero no vence (se espera a un tercero). */
+export const isInactive = (s: StageStatus) => s === 'Congelada' || s === 'Cancelada';
+const isOpen = (s: StageStatus) => s !== 'Completada' && !isInactive(s);
 function flags(due: string, status: StageStatus) {
   const open = isOpen(status);
-  return { overdue: open && !!due && due < today(), dueSoon: open && !!due && due >= today() && due <= addDays(7) };
+  const waiting = status === 'En espera';
+  return { overdue: open && !waiting && !!due && due < today(), dueSoon: open && !waiting && !!due && due >= today() && due <= addDays(7) };
 }
 export function activityItems(ws: Workspace, filter: { ownerId?: string; projectIds?: ReadonlySet<string> } = {}): WorkItem[] {
   const out: WorkItem[] = [];
@@ -198,5 +201,5 @@ export function memberWork(ws: Workspace, memberId: string) {
 
 /** Aplica un cambio de estado de actividad conservando el avance oficial (mismas reglas que el detalle del proyecto). */
 export function withActivityStatus(activity: Activity, status: StageStatus): Activity {
-  return { ...activity, status, progress: progressForActivityStatus(status) };
+  return { ...activity, status, progress: progressForActivityStatus(status, activity.progress) };
 }

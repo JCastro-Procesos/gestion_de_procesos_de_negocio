@@ -63,7 +63,7 @@ export function parseCsv(text: string): string[][] {
 
 const normalizeHeader = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const taskStatuses = ['Por Hacer', 'En Proceso', 'En Revisión', 'Completado'] as const;
-const projectStatuses = ['Por iniciar', 'En diagnóstico', 'En ejecución', 'En validación', 'Bloqueado', 'Completado', 'Congelado', 'Cancelado', 'No participamos'] as const;
+const projectStatuses = ['Por iniciar', 'En diagnóstico', 'En ejecución', 'En validación', 'Bloqueado', 'En espera', 'Completado', 'Congelado', 'Cancelado', 'No participamos'] as const;
 const raidStatuses: RaidStatus[] = ['Abierto', 'En tratamiento', 'Escalado', 'Cerrado'];
 const raidTypes: RaidType[] = ['Riesgo', 'Supuesto', 'Incidencia', 'Dependencia', 'Decisión'];
 const severities: RaidSeverity[] = ['Baja', 'Media', 'Alta', 'Crítica'];
@@ -124,9 +124,9 @@ export function importCsv(text: string, current: Workspace): { workspace: Worksp
 function legacyStatus(value: unknown, kind: 'stage' | 'task' | 'raid' | 'project'): string {
   const text = str(value).toLowerCase();
   if (kind === 'task') return text.includes('complet') ? 'Completado' : text.includes('revisi') ? 'En Revisión' : text.includes('proceso') ? 'En Proceso' : 'Por Hacer';
-  if (kind === 'project') return text.includes('congel') ? 'Congelado' : text.includes('cancel') ? 'Cancelado' : text.includes('noparticip') || text.includes('no particip') ? 'No participamos' : text.includes('bloque') ? 'Bloqueado' : text.includes('complet') ? 'Completado' : text.includes('valid') ? 'En validación' : text.includes('diagn') ? 'En diagnóstico' : text.includes('ejec') ? 'En ejecución' : 'Por iniciar';
+  if (kind === 'project') return text.includes('congel') ? 'Congelado' : text.includes('cancel') ? 'Cancelado' : text.includes('noparticip') || text.includes('no particip') ? 'No participamos' : text.includes('bloque') ? 'Bloqueado' : text.includes('espera') ? 'En espera' : text.includes('complet') ? 'Completado' : text.includes('valid') ? 'En validación' : text.includes('diagn') ? 'En diagnóstico' : text.includes('ejec') ? 'En ejecución' : 'Por iniciar';
   if (kind === 'raid') return text.includes('cerr') || text.includes('resuelt') ? 'Cerrado' : text.includes('escal') ? 'Escalado' : text.includes('trat') ? 'En tratamiento' : 'Abierto';
-  return text.includes('complet') ? 'Completada' : text.includes('bloque') ? 'Bloqueada' : text.includes('revisi') ? 'En revisión' : text.includes('curso') || text.includes('proceso') ? 'En curso' : 'Por iniciar';
+  return text.includes('complet') ? 'Completada' : text.includes('cancel') ? 'Cancelada' : text.includes('congel') ? 'Congelada' : text.includes('espera') ? 'En espera' : text.includes('bloque') ? 'Bloqueada' : text.includes('revisi') ? 'En revisión' : text.includes('curso') || text.includes('proceso') ? 'En curso' : 'Por iniciar';
 }
 
 export function importJson(value: unknown, current: Workspace, mode: 'merge' | 'replace'): { workspace: Workspace; message: string } {

@@ -13,7 +13,7 @@ export function SectionHeading({ title, description, action }: { title: string; 
 export function Badge({ children, tone = 'slate', dot = false }: { children: ReactNode; tone?: string; dot?: boolean }) { return <span className={`badge badge-${tone}`}>{dot && <i />}{children}</span>; }
 export function TrafficBadge({ value }: { value: Semaforo }) { return <Badge tone={`traffic-${value.toLowerCase()}`} dot>{value}</Badge>; }
 export function StatusBadge({ value }: { value: TaskStatus | StageStatus | string }) {
-  const tone = value === 'Completado' || value === 'Completada' ? 'green' : value === 'En Proceso' || value === 'En curso' ? 'blue' : value === 'En Revisión' || value === 'En revisión' ? 'violet' : value === 'Bloqueada' ? 'red' : 'slate';
+  const tone = value === 'Completado' || value === 'Completada' ? 'green' : value === 'En Proceso' || value === 'En curso' ? 'blue' : value === 'En Revisión' || value === 'En revisión' ? 'violet' : value === 'Bloqueada' ? 'red' : value === 'En espera' ? 'amber' : value === 'Congelada' ? 'frozen' : value === 'Cancelada' ? 'dropped' : 'slate';
   return <Badge tone={tone}>{value}</Badge>;
 }
 export function PriorityBadge({ value }: { value: TaskPriority }) { return <Badge tone={`priority-${value.toLowerCase()}`}>{value}</Badge>; }

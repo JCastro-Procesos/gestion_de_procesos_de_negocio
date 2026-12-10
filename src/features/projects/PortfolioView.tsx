@@ -15,7 +15,7 @@ import {PortfolioSheet} from './PortfolioSheet';
 
 type View='hoja'|'lista'|'kanban'|'macro';
 type Tab='proyectos'|'solicitudes';
-const STATUSES=['Todos','Por iniciar','En diagnóstico','En ejecución','En validación','Bloqueado','Completado','Congelado','Cancelado','No participamos'];
+const STATUSES=['Todos','Por iniciar','En diagnóstico','En ejecución','En validación','Bloqueado','En espera','Completado','Congelado','Cancelado','No participamos'];
 
 export function PortfolioView({workspace,onOpenProject,onNewProject,onRequestsApproved}:{workspace:Workspace;onOpenProject:(id:string)=>void;onNewProject:()=>void;onRequestsApproved:()=>Promise<void>}){
   const {metas}=useMacroInitiatives();

@@ -291,3 +291,14 @@ select.input{border-radius:999px;padding-left:14px}
 .kanban-column>header{position:sticky;top:-12px;z-index:2;background:#f4f7fc;margin:-12px -12px 0;padding:12px 16px 12px}
 .pd-list::-webkit-scrollbar,.pd-flow-col::-webkit-scrollbar,.kanban-column::-webkit-scrollbar{width:8px}
 .pd-list::-webkit-scrollbar-thumb,.pd-flow-col::-webkit-scrollbar-thumb,.kanban-column::-webkit-scrollbar-thumb{background:#c3cfe3;border-radius:999px}
+
+/* ───── Estatus ampliados: En espera · Congelada · Cancelada ───── */
+.badge.badge-amber{background:#fdf1de;color:#8a5200;border:1px solid #f2d3a0}
+.badge.badge-frozen{background:#dff3f8;color:#0b5c72;border:1px solid #9fd5e3}
+.badge.badge-dropped{background:#eceff3;color:#4b5563;border:1px solid #c5cbd5}
+.pd-status.waiting{background:#fdf1de;color:#8a5200;border-color:#f2d3a0}
+.pd-pill.s-wait{background:#fdf1de;color:#8a5200}
+.pd-pill.s-frozen{background:#dff3f8;color:#0b5c72}
+.pd-pill.s-off{background:#eceff3;color:#4b5563}
+.po-hero-badges{display:flex;flex-direction:column;align-items:flex-end;gap:8px;align-self:flex-start}
+.po-hero-badges .pd-status{font-size:12.5px;padding:5px 12px}

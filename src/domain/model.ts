@@ -1,9 +1,9 @@
 import type {AlignmentCatalog} from './alignment';
 export type Semaforo = 'Verde' | 'Amarillo' | 'Rojo';
-export type ProjectStatus = 'Por iniciar' | 'En diagnóstico' | 'En ejecución' | 'En validación' | 'Bloqueado' | 'Completado' | 'Congelado' | 'Cancelado' | 'No participamos';
+export type ProjectStatus = 'Por iniciar' | 'En diagnóstico' | 'En ejecución' | 'En validación' | 'Bloqueado' | 'En espera' | 'Completado' | 'Congelado' | 'Cancelado' | 'No participamos';
 /** Nota libre en una actividad, tarea o proyecto. Se guarda con el espacio compartido. */
 export interface Note { id: string; text: string; authorName: string; authorId?: string; createdAt: string; }
-export type StageStatus = 'Por iniciar' | 'En curso' | 'En revisión' | 'Bloqueada' | 'Completada';
+export type StageStatus = 'Por iniciar' | 'En curso' | 'En revisión' | 'Bloqueada' | 'En espera' | 'Congelada' | 'Cancelada' | 'Completada';
 export type TaskStatus = 'Por Hacer' | 'En Proceso' | 'En Revisión' | 'Completado';
 export type TaskPriority = 'Baja' | 'Media' | 'Alta' | 'Urgente';
 export type RaidType = 'Riesgo' | 'Supuesto' | 'Incidencia' | 'Dependencia' | 'Decisión';
