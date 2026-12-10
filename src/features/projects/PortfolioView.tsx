@@ -15,15 +15,24 @@ import {PortfolioSheet} from './PortfolioSheet';
 
 type View='hoja'|'lista'|'kanban'|'macro';
 type Tab='proyectos'|'solicitudes';
+/* La forma de ver, el filtro de estado y la búsqueda se recuerdan al abrir un proyecto y volver (y entre visitas). */
+const PREF_KEY='processone.portfolio.prefs.v1';
+const VIEWS:View[]=['hoja','lista','kanban','macro'];
+interface Prefs{view:View;status:string;query:string}
+function loadPrefs():Prefs{const base:Prefs={view:'hoja',status:'Todos',query:''};try{const r=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');return {view:VIEWS.includes(r.view)?r.view:base.view,status:typeof r.status==='string'?r.status:base.status,query:typeof r.query==='string'?r.query:base.query}}catch{return base}}
+function savePrefs(p:Prefs){try{localStorage.setItem(PREF_KEY,JSON.stringify(p))}catch{/* sin almacenamiento: no pasa nada */}}
 const STATUSES=['Todos','Por iniciar','En diagnóstico','En ejecución','En validación','Bloqueado','En espera','Completado','Congelado','Cancelado','No participamos'];
 
 export function PortfolioView({workspace,onOpenProject,onNewProject,onRequestsApproved}:{workspace:Workspace;onOpenProject:(id:string)=>void;onNewProject:()=>void;onRequestsApproved:()=>Promise<void>}){
   const {metas}=useMacroInitiatives();
   const catalog=catalogFor(workspace);
   const [tab,setTab]=useState<Tab>('proyectos');
-  const [view,setView]=useState<View>('hoja');
-  const [query,setQuery]=useState('');
-  const [status,setStatus]=useState('Todos');
+  const [prefs,setPrefs]=useState<Prefs>(()=>loadPrefs());
+  const view=prefs.view,query=prefs.query,status=prefs.status;
+  const patchPrefs=(p:Partial<Prefs>)=>setPrefs(cur=>{const next={...cur,...p};savePrefs(next);return next});
+  const setView=(v:View)=>patchPrefs({view:v});
+  const setQuery=(q:string)=>patchPrefs({query:q});
+  const setStatus=(st:string)=>patchPrefs({status:st});
   const [facets,setFacets]=useState<Facets>(()=>loadFacets());
   const apply=(f:Facets)=>{setFacets(f);saveFacets(f)};
   const methodName=(id:number)=>catalog.methodologies.find(m=>m.id===id)?.name??null;
