@@ -355,3 +355,22 @@ select.input{border-radius:999px;padding-left:14px}
 .po-program-row .pd-row{background:#fff;border:1px solid #e3e9f5;border-radius:14px;padding:12px 16px;cursor:pointer;font:inherit;color:inherit;transition:border-color .15s,box-shadow .15s}
 .po-program-row .pd-row:hover{border-color:#9db7e6;box-shadow:0 4px 14px rgba(16,42,92,.08)}
 .po-program-row{margin-bottom:8px}
+/* Barra superior: menú de usuario, indicador de guardado, ayuda flotante */
+.po-user-menu{position:relative}
+.po-user-trigger{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 12px 0 6px;border:1px solid var(--r2-line,#dce5f0);border-radius:999px;background:#fff;color:#102a5c;cursor:pointer;font:inherit;font-size:13px}
+.po-user-trigger:hover{background:#f4f7fd}
+.po-user-hello b{font-weight:700}
+.po-user-pop{position:absolute;right:0;top:48px;min-width:240px;display:grid;gap:2px;padding:8px;background:#fff;border:1px solid #dce5f0;border-radius:14px;box-shadow:0 14px 36px rgba(16,42,92,.18);z-index:120}
+.po-user-pop>button{display:flex;align-items:center;gap:8px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#102a5c;font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
+.po-user-pop>button:hover{background:#eef3fc}
+.po-user-viewer{display:grid;gap:4px;padding:8px 12px;font-size:12px;color:#5a6b8c;border-top:1px solid #eef2f8;border-bottom:1px solid #eef2f8;margin:4px 0}
+.po-user-viewer select{min-height:38px;padding:6px 8px;border:1px solid #cfd8e8;border-radius:8px;background:#fff;color:#102a5c}
+.po-save-dot{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#4a5b7c;white-space:nowrap}
+.po-save-dot i{width:8px;height:8px;border-radius:50%;background:#1fa971}
+.po-save-saving i,.po-save-loading i{background:#e0872b}
+.po-save-error i,.po-save-conflict i{background:#c0392b}
+.po-help-anchor{top:auto!important;bottom:24px!important;right:24px;display:flex;flex-direction:column;align-items:flex-end}
+.po-help-fab{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 18px;border:0;border-radius:999px;background:#102a5c;color:#fff;font-weight:700;font-size:13.5px;cursor:pointer;box-shadow:0 10px 26px rgba(16,42,92,.35)}
+.po-help-fab:hover{background:#1a3a7a}
+.po-help-panel{margin-bottom:12px!important;max-height:calc(100vh - 120px)!important}
+@media(max-width:720px){.po-user-hello{display:none}.po-user-trigger{padding:0 8px 0 4px}}
