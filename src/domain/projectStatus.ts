@@ -19,8 +19,8 @@ export const isOffOperation = (p: Pick<Project, 'status'>) => OFF_OPERATION_STAT
 /** Proyecto que sigue vivo: ni terminado ni fuera de la operación. */
 export const isLiveProject = (p: Pick<Project, 'status'>) => p.status !== 'Completado' && !isOffOperation(p);
 
-export type StatusTone = 'frozen' | 'dropped' | 'waiting' | 'normal';
-export const statusTone = (status: ProjectStatus): StatusTone => status === FROZEN_STATUS ? 'frozen' : DROPPED_STATUSES.includes(status) ? 'dropped' : status === 'En espera' ? 'waiting' : 'normal';
+export type StatusTone = 'frozen' | 'dropped' | 'waiting' | 'done' | 'normal';
+export const statusTone = (status: ProjectStatus): StatusTone => status === FROZEN_STATUS ? 'frozen' : DROPPED_STATUSES.includes(status) ? 'dropped' : status === 'En espera' ? 'waiting' : status === 'Completado' ? 'done' : 'normal';
 
 /** Conteo por clasificación para el panel ejecutivo (solo número y clasificación). */
 export function offOperationCounts(projects: readonly Pick<Project, 'status'>[]) {
