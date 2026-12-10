@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Check, CircleAlert, Link2, Plus, X} from 'lucide-react';
+import {Check, ChevronDown, CircleAlert, Link2, Plus, X} from 'lucide-react';
 import type {Deliverable, DeliverableStatus, Project, Stage, Workspace} from '../../domain/model';
 import {availableFromCatalog, canSetStatus, coverage, decide, fromCatalog, proposed} from '../../domain/deliverables';
 import {useSharedControls} from '../../app/ProjectControlsContext';
@@ -10,6 +10,9 @@ const EDITABLE: DeliverableStatus[] = ['En elaboración', 'Entregado'];
 /** Entregables del proyecto por etapa: se eligen del catálogo de la metodología o se proponen y esperan aprobación de Gerencia. */
 export function ProjectDeliverablesPanel({workspace, project, stages, catalog, authorName}: {workspace: Workspace; project: Project; stages: Stage[]; catalog: string[]; authorName: string}) {
   const shared = useSharedControls();
+  const [open, setOpen] = useState(false);
+  const [openStages, setOpenStages] = useState<Set<string>>(new Set());
+  const toggleStage = (id: string) => setOpenStages(cur => { const n = new Set(cur); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const [adding, setAdding] = useState<string | null>(null);
   const [pick, setPick] = useState('');
   const [mode, setMode] = useState<'catalogo' | 'nuevo'>('catalogo');
@@ -26,19 +29,22 @@ export function ProjectDeliverablesPanel({workspace, project, stages, catalog, a
     reset();
   };
   const disabled = !shared.canEdit || shared.blocked;
-  return <section className="po-deliv" aria-label="Entregables del proyecto">
-    <header><div><h3>Entregables del proyecto</h3><p>Cada etapa debe tener al menos un entregable. Elígelos del marco de trabajo de la metodología o propón uno nuevo; los propuestos esperan la aprobación de Gerencia.</p></div>
-      <span className={`po-deliv-count ${missing.length ? 'warn' : 'ok'}`}>{cov.length - missing.length} de {cov.length} etapas con entregable</span></header>
-    {missing.length > 0 && <p className="po-deliv-alert" role="status"><CircleAlert size={15}/> Falta entregable en: {missing.map(m => m.stageName).join(' · ')}</p>}
-    {cov.map(c => {
+  return <section className={`po-deliv ${open ? 'is-open' : 'is-closed'}`} aria-label="Entregables del proyecto">
+    <button type="button" className="po-deliv-toggle" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+      <span className="po-deliv-toggle-text"><span className="po-deliv-title">Entregables del proyecto</span>{open && <span className="po-deliv-desc">Cada etapa debe tener al menos un entregable. Elígelos del marco de trabajo de la metodología o propón uno nuevo; los propuestos esperan la aprobación de Gerencia.</span>}</span>
+      <span className={`po-deliv-count ${missing.length ? 'warn' : 'ok'}`}>{cov.length - missing.length} de {cov.length} etapas con entregable</span>
+      <ChevronDown size={18} className="po-deliv-chevron" aria-hidden="true"/></button>
+    {open && missing.length > 0 && <p className="po-deliv-alert" role="status"><CircleAlert size={15}/> Falta entregable en: {missing.map(m => m.stageName).join(' · ')}</p>}
+    {open && cov.map(c => {
       const stage = stages.find(s => s.id === c.stageId)!;
       const items = list.filter(d => d.stageId === c.stageId);
       const options = availableFromCatalog(catalog, project, c.stageId);
+      const stageOpen = openStages.has(c.stageId) || adding === c.stageId;
       return <div key={c.stageId} className="po-deliv-stage">
-        <h4><span className={`po-deliv-dot ${c.hasDeliverable ? 'ok' : 'warn'}`}/>{stage.order}. {stage.name}<em>{c.delivered}/{c.total} entregados</em>
-          <button type="button" className="po-deliv-add" disabled={disabled} onClick={() => { setAdding(adding === c.stageId ? null : c.stageId); setPick(options[0] ?? ''); setMode(options.length ? 'catalogo' : 'nuevo'); }}><Plus size={13}/> Agregar</button></h4>
-        {items.length === 0 && adding !== c.stageId && <p className="po-deliv-empty">Aún no hay entregable en esta etapa.</p>}
-        {items.map(d => <div key={d.id} className={`po-deliv-row ${d.status === 'Rechazado' ? 'rejected' : ''}`}>
+        <h4><button type="button" className="po-deliv-stage-toggle" aria-expanded={stageOpen} onClick={() => toggleStage(c.stageId)}><ChevronDown size={15} className="po-deliv-chevron" aria-hidden="true"/><span className={`po-deliv-dot ${c.hasDeliverable ? 'ok' : 'warn'}`}/>{stage.order}. {stage.name}<em>{c.delivered}/{c.total} entregados</em></button>
+          <button type="button" className="po-deliv-add" disabled={disabled} onClick={() => { setOpenStages(cur => new Set(cur).add(c.stageId)); setAdding(adding === c.stageId ? null : c.stageId); setPick(options[0] ?? ''); setMode(options.length ? 'catalogo' : 'nuevo'); }}><Plus size={13}/> Agregar</button></h4>
+        {stageOpen && items.length === 0 && adding !== c.stageId && <p className="po-deliv-empty">Aún no hay entregable en esta etapa.</p>}
+        {stageOpen && items.map(d => <div key={d.id} className={`po-deliv-row ${d.status === 'Rechazado' ? 'rejected' : ''}`}>
           <div className="po-deliv-main"><b>{d.name}</b><small>{d.source === 'Catálogo' ? 'Del catálogo de la metodología' : `Propuesto por ${d.proposedBy || 'el equipo'}`}{d.description ? ` · ${d.description}` : ''}{d.decidedBy ? ` · ${d.status === 'Rechazado' ? 'Rechazado' : 'Aprobado'} por ${d.decidedBy}` : ''}</small></div>
           {d.status === 'Propuesto' || d.status === 'Rechazado'
             ? <span className="po-deliv-actions"><span className={`po-deliv-pill ${STATUS_TONE[d.status]}`}>{d.status === 'Propuesto' ? 'Pendiente de aprobación' : 'Rechazado'}</span>
@@ -51,7 +57,7 @@ export function ProjectDeliverablesPanel({workspace, project, stages, catalog, a
                 {d.evidenceUrl?.startsWith('https://') && <a href={d.evidenceUrl} target="_blank" rel="noopener noreferrer">Ver ↗</a>}
                 {!disabled && <button type="button" className="po-deliv-no" aria-label={`Quitar ${d.name}`} onClick={() => { if (window.confirm(`¿Quitar el entregable “${d.name}”?`)) saveAll(list.filter(x => x.id !== d.id)); }}><X size={13}/></button>}</span>}
         </div>)}
-        {adding === c.stageId && <form className="po-deliv-form" onSubmit={e => { e.preventDefault(); add(c.stageId); }}>
+        {stageOpen && adding === c.stageId && <form className="po-deliv-form" onSubmit={e => { e.preventDefault(); add(c.stageId); }}>
           <div className="po-deliv-modes" role="tablist"><button type="button" role="tab" aria-selected={mode === 'catalogo'} className={mode === 'catalogo' ? 'on' : ''} onClick={() => setMode('catalogo')} disabled={!options.length}>Del catálogo ({options.length})</button><button type="button" role="tab" aria-selected={mode === 'nuevo'} className={mode === 'nuevo' ? 'on' : ''} onClick={() => setMode('nuevo')}>Proponer uno nuevo</button></div>
           {mode === 'catalogo'
             ? <select aria-label="Entregable del catálogo" value={pick} onChange={e => setPick(e.target.value)}>{options.map(o => <option key={o}>{o}</option>)}</select>
