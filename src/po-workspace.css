@@ -178,3 +178,10 @@
 .po-minputs-panel{padding:16px;display:grid;gap:12px}.po-minputs-panel h3{margin:0 0 4px;font-size:16px;color:var(--pd-ink)}.po-minputs-panel p{margin:0;font-size:13px;color:var(--pd-muted)}
 .po-minputs{display:grid;gap:12px}.po-minputs label{display:grid;gap:3px;font-size:13px}.po-minputs small{color:var(--pd-muted);font-size:12px}
 .po-minputs textarea{font:inherit;font-size:13px;border:1px solid var(--pd-line);border-radius:8px;padding:8px 10px;resize:vertical}
+/* Entregables por etapa: botón visible y selección múltiple del catálogo */
+.po-deliv-embedded .po-deliv-add{background:var(--pd-blue);border-color:var(--pd-blue);color:#fff;font-weight:600;padding:6px 12px;border-radius:999px}
+.po-deliv-embedded .po-deliv-add:hover:not(:disabled){filter:brightness(.93)}
+.po-deliv-picks{display:grid;gap:6px;max-height:220px;overflow:auto}
+.po-deliv-picks small{color:var(--pd-muted)}
+.po-deliv-picks label{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--pd-line);border-radius:10px;background:#fff;font-size:13px;color:var(--pd-ink);cursor:pointer}
+.po-deliv-picks label.on{border-color:var(--pd-blue);background:#eef5ff}

@@ -52,7 +52,6 @@ const NAV = [
   { id: 'tareas', label: 'Tareas del equipo', icon: ClipboardList, count: 'tasks' },
   { id: 'equipo', label: 'Equipo y capacidad', icon: UsersRound },
   { id: 'raid', label: 'Riesgos', icon: ShieldAlert, count: 'raid' },
-  { id: 'perfil', label: 'Mi perfil', icon: UserRoundCog },
   { id: 'reportes', label: 'KPIs y reportes', icon: BarChart3, group: 'Control y configuración' },
   { id: 'validacion', label: 'Validación integral', icon: ClipboardCheck },
   { id: 'gobierno', label: 'Gobierno y autorizaciones', icon: ShieldAlert },
