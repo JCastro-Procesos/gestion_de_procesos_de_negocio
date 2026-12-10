@@ -1,7 +1,8 @@
 import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {Check, CheckSquare2, ExternalLink, Send, Square, Trash2, TriangleAlert, X} from 'lucide-react';
-import type {Activity, Note, Stage, StageStatus, Task, TaskPriority, TaskStatus, Workspace} from '../../domain/model';
+import type {Activity, ActivityTask, Note, Stage, StageStatus, Task, TaskPriority, TaskStatus, Workspace} from '../../domain/model';
 import {STAGE_STATUS_ORDER, TASK_STATUSES, withActivityStatus} from '../../domain/portfolio';
+import {withActivityTasks} from '../../domain/activityProgress';
 import {importanceOf} from '../../domain/workFilters';
 import {isOffOperation} from '../../domain/projectStatus';
 import type {WorkItemRef} from '../../app/WorkItemDrawerContext';
@@ -99,14 +100,44 @@ function Breadcrumb({workspace, projectId, stageName, onOpenProject}: {workspace
   </div>;
 }
 
+
+/** Lista de tareas de una actividad; el avance de la actividad se recalcula solo con las tareas hechas. */
+function ActivityTasks({tasks, onChange}: {tasks: ActivityTask[]; onChange: (tasks: ActivityTask[]) => void}) {
+  const [text, setText] = useState('');
+  const done = tasks.filter(t => t.done).length;
+  const add = () => { const title = text.trim(); if (!title) return; onChange([...tasks, {id: newId('atask'), title, done: false}]); setText(''); };
+  return <section className="po-drawer-section po-atasks"><h4>Tareas <em>{tasks.length ? `${done}/${tasks.length}` : '0'}</em></h4>
+    {tasks.length > 0 && <div className="po-atasks-bar" aria-hidden="true"><i style={{width: `${Math.round(done / tasks.length * 100)}%`}}/></div>}
+    <ul className="po-atasks-list">{tasks.map(t => <li key={t.id} className={t.done ? 'done' : ''}>
+      <button type="button" className="po-atasks-check" role="checkbox" aria-checked={t.done} aria-label={`${t.done ? 'Reabrir' : 'Completar'} ${t.title}`} onClick={() => onChange(tasks.map(x => x.id === t.id ? {...x, done: !x.done} : x))}>{t.done && <Check size={12}/>}</button>
+      <span>{t.title}</span>
+      <button type="button" className="po-atasks-del" aria-label={`Eliminar ${t.title}`} onClick={() => onChange(tasks.filter(x => x.id !== t.id))}><Trash2 size={14}/></button>
+    </li>)}</ul>
+    <div className="po-atasks-add"><input className="po-drawer-input" aria-label="Nueva tarea de la actividad" placeholder="Agregar una tarea y presionar Enter…" value={text} maxLength={160} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}/><button type="button" className="button button-secondary" disabled={!text.trim()} onClick={add}>Agregar</button></div>
+    <small className="po-drawer-hint">{tasks.length ? 'El avance de la actividad se calcula solo: cada tarea aporta lo mismo.' : 'Al agregar tareas, el avance de la actividad se calcula solo.'}</small>
+  </section>;
+}
+
 function ActivityBody({workspace, stage, activity, authorName, onClose, onOpenProject, onUpdateActivity, onRegisterBlocker}: Props & {stage: Stage; activity: Activity}) {
   const [blocking, setBlocking] = useState(false), [reason, setReason] = useState('');
   const project = workspace.projects.find(p => p.id === stage.projectId);
   const save = (patch: Partial<Activity>) => onUpdateActivity(stage, {...activity, ...patch});
-  const setStatus = (status: StageStatus) => { if (status === 'Bloqueada') { setBlocking(true); return; } onUpdateActivity(stage, withActivityStatus(activity, status)); };
+  const setStatus = (status: StageStatus) => {
+    if (status === 'Bloqueada') { setBlocking(true); return; }
+    const own = activity.tasks ?? [];
+    if (own.length) {
+      // Con tareas, el avance sale de ellas: completar marca todas; reabrir deja pendiente la última.
+      if (status === 'Completada') { onUpdateActivity(stage, {...withActivityTasks(activity, own.map(t => ({...t, done: true}))), status}); return; }
+      const reopened = activity.status === 'Completada' && own.every(t => t.done) ? own.map((t, i) => i === own.length - 1 ? {...t, done: false} : t) : own;
+      onUpdateActivity(stage, {...withActivityTasks({...activity, status}, reopened), status}); return;
+    }
+    onUpdateActivity(stage, withActivityStatus(activity, status));
+  };
   const setProgress = (n: number) => { const p = Math.max(0, Math.min(100, n)); save({progress: p, status: p === 100 ? 'Completada' : p === 0 ? 'Por iniciar' : 'En curso'}); };
   const done = activity.status === 'Completada';
   const notes = activity.notes ?? [];
+  const aTasks = activity.tasks ?? [];
+  const setTasks = (tasks: ActivityTask[]) => onUpdateActivity(stage, withActivityTasks(activity, tasks));
   const importance = importanceOf(undefined, project?.priority);
   return <>
     <Top done={done} doneLabel="Marcar como finalizada" onToggle={() => setStatus(done ? 'En curso' : 'Completada')} projectId={stage.projectId} onOpenProject={onOpenProject} onClose={onClose}/>
@@ -118,11 +149,12 @@ function ActivityBody({workspace, stage, activity, authorName, onClose, onOpenPr
         <Field label="Responsable"><select className="po-drawer-input" aria-label="Responsable" value={activity.ownerId} onChange={e => save({ownerId: e.target.value})}><option value="">Sin asignar</option>{workspace.members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
         <Field label="Fecha de entrega"><div className="po-drawer-dates"><input className="po-drawer-input" type="date" aria-label="Inicio" value={activity.startDate} onChange={e => save({startDate: e.target.value})}/><span aria-hidden="true">→</span><input className="po-drawer-input" type="date" aria-label="Fecha de entrega" value={activity.dueDate} onChange={e => save({dueDate: e.target.value})}/></div></Field>
         <Field label="Estado"><div className="po-drawer-inline"><select className="po-drawer-input" aria-label="Estado" value={activity.status} onChange={e => setStatus(e.target.value as StageStatus)}>{STAGE_STATUS_ORDER.map(s => <option key={s} disabled={s === 'Bloqueada' && activity.status === 'Bloqueada'}>{s}</option>)}</select>{activity.status !== 'Bloqueada' && activity.status !== 'Completada' && <button type="button" className="po-drawer-chip warn" onClick={() => setBlocking(true)}><TriangleAlert size={13}/> Reportar bloqueo</button>}</div></Field>
-        <Field label="Avance"><div className="po-drawer-progress"><input type="range" min="0" max="100" aria-label="Avance" value={activity.progress} onChange={e => setProgress(Number(e.target.value))}/><b>{activity.progress}%</b></div></Field>
+        <Field label="Avance"><div className="po-drawer-progress"><input type="range" min="0" max="100" aria-label="Avance" disabled={aTasks.length > 0} title={aTasks.length ? 'Se calcula con las tareas de la actividad' : undefined} value={activity.progress} onChange={e => setProgress(Number(e.target.value))}/><b>{activity.progress}%</b></div></Field>
         <Field label="Importancia"><span className={`itm-priority-pill itm-priority-${importance.toLowerCase()}`} title="Hereda la prioridad del proyecto">{importance}</span></Field>
         {activity.origin && <Field label="Origen"><span>{activity.origin.sourceNames?.join(' + ') || activity.origin.kind} · versión {activity.origin.version}</span></Field>}
       </div>
       {blocking && <div className="po-drawer-block" role="group" aria-label="Reportar bloqueo"><label>Describe la causa, el impacto y qué se necesita para desbloquearla<textarea className="po-drawer-input" rows={3} value={reason} onChange={e => setReason(e.target.value)}/></label><div><button type="button" className="button button-secondary" onClick={() => { setBlocking(false); setReason(''); }}>Cancelar</button><button type="button" className="button button-primary" disabled={reason.trim().length < 10} onClick={() => { onRegisterBlocker(stage.projectId, stage.id, activity.id, reason); setBlocking(false); setReason(''); }}>Registrar bloqueo</button></div><small>Se crea una incidencia en Riesgos y la actividad queda bloqueada.</small></div>}
+      <ActivityTasks tasks={aTasks} onChange={setTasks}/>
       <section className="po-drawer-section"><h4>Entregable</h4>
         <CommitText multiline label="Entregable de la actividad" placeholder="Resultado o evidencia aceptable" value={activity.deliverable} onCommit={v => save({deliverable: v})}/>
         {activity.acceptanceCriteria && <p className="po-drawer-hint"><b>Criterio de aceptación:</b> {activity.acceptanceCriteria}</p>}

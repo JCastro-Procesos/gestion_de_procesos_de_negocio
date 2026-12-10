@@ -1,7 +1,7 @@
 import type {Workspace,Project,Stage} from './model';
 import {validDate,addCalendarDays,dateDistance} from './automation';
 import {localCalendarDate} from './governance';
-export const ganttStageColors=['#aeb6c4','#35a7d4','#eda987','#ab86ce','#3ec76a','#258f89'];
+export const ganttStageColors=['#6b86b0','#2f7fd0','#d17a1f','#6f62c8','#1b8f7e','#102a5c'];
 export type DateInterval={start:string;end:string};
 export function ganttInterval(start:string,end:string):DateInterval|null{return validDate(start)&&validDate(end)&&end>=start?{start,end}:null;}
 export function ganttPosition(interval:DateInterval,start:string,end:string):{left:number;width:number;clippedStart:boolean;clippedEnd:boolean}|null{
