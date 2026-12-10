@@ -1,0 +1,135 @@
+/* ProcessOne · Capa visual "reel 2" (claro, tarjetas redondeadas, menú flotante, pestañas en píldora).
+   Se importa AL FINAL. Solo cambia apariencia: no toca datos ni lógica.
+   Paleta: azul marino ITM; el rojo queda reservado para semáforos de alto riesgo; el ámbar marca "te necesita". */
+:root{
+  --r2-bg:#f1f4f9;--r2-card:#fff;--r2-line:#e3e9f3;--r2-navy:#102a5c;--r2-blue:#1565c0;
+  --r2-ink:#1b2a4a;--r2-muted:#5a6985;--r2-amber:#e0872b;--r2-amber-bg:#fff4e3;
+  --r2-r:18px;--r2-pill:999px;
+  --r2-sh:0 1px 2px #102a5c0a,0 8px 24px #102a5c0a;
+  --r2-sh-up:0 2px 4px #102a5c10,0 14px 32px #102a5c1a;
+  --r2-ease:cubic-bezier(.4,0,.2,1);
+  --pd-bg:var(--r2-bg);--pd-r:var(--r2-r);--pd-sh:var(--r2-sh);--pd-line:var(--r2-line);
+}
+html,body{background:var(--r2-bg)}
+.app-shell{background:var(--r2-bg)}
+
+/* ── Menú lateral: tarjeta clara flotante ── */
+.app-shell .sidebar{background:#fff;color:var(--r2-ink);border:1px solid var(--r2-line);box-shadow:0 10px 40px #102a5c1a}
+.app-shell .brand{border-bottom:1px solid var(--r2-line)}
+.app-shell .brand-symbol{background:var(--r2-navy)}
+.app-shell .brand-symbol span{background:#fff}
+.app-shell .brand-copy b{color:var(--r2-navy)}
+.app-shell .brand-copy em{color:var(--r2-blue)}
+.app-shell .brand-copy small{color:var(--r2-muted)!important}
+.app-shell .workspace-switcher{background:#f5f8fd;border-color:var(--r2-line)}
+.app-shell .workspace-avatar{background:var(--r2-navy)}
+.app-shell .workspace-switcher small{color:var(--r2-muted)!important}
+.app-shell .workspace-switcher b{color:var(--r2-ink)}
+.app-shell .workspace-switcher>svg{color:var(--r2-muted)}
+.app-shell .sidebar .nav-group-label{color:var(--r2-muted)}
+.app-shell .sidebar .nav-link{color:#33456b;border:0;border-radius:var(--r2-pill);padding:10px 14px;transition:background .25s var(--r2-ease),color .25s var(--r2-ease),box-shadow .25s var(--r2-ease)}
+.app-shell .sidebar .nav-link svg{color:#6b7c9b;transition:color .25s var(--r2-ease)}
+.app-shell .sidebar .nav-link:hover:not([aria-current="page"]){background:#eef3fb;color:var(--r2-navy);box-shadow:none}
+.app-shell .sidebar .nav-link:hover:not([aria-current="page"]) svg{color:var(--r2-blue)}
+.app-shell .sidebar .nav-link[aria-current="page"]{background:var(--r2-navy);color:#fff;border:0;box-shadow:0 6px 16px #102a5c38}
+.app-shell .sidebar .nav-link[aria-current="page"] svg{color:#fff}
+.app-shell .sidebar .nav-link:focus-visible{outline:3px solid #9ec1ee;outline-offset:2px}
+.app-shell .nav-count{background:#e6eefb;color:var(--r2-navy)}
+.app-shell .nav-link[aria-current="page"] .nav-count{background:#ffffff2e;color:#fff}
+.app-shell .po-nav-toggle{color:var(--r2-muted)}
+.app-shell .po-nav-toggle:hover{background:#eef3fb;color:var(--r2-navy)}
+.app-shell .po-nav-dot{background:var(--r2-blue)}
+.app-shell .po-nav-help{color:var(--r2-muted)}
+.app-shell .po-nav-help:hover,.app-shell .po-nav-help[aria-expanded=true]{background:#eef3fb;color:var(--r2-navy)}
+.app-shell .po-nav-helpbox{background:#f5f8fd;border-color:var(--r2-line);color:var(--r2-ink)}
+.app-shell .po-nav-helpbox li button:hover{background:#e9f0fb}
+.app-shell .po-nav-helpbox li b{color:var(--r2-navy)}
+.app-shell .po-nav-helpbox li span{color:var(--r2-muted)}
+.app-shell .po-nav-sep{background:var(--r2-line)}
+.app-shell .po-collapse-btn{background:#f5f8fd;border-color:var(--r2-line);color:var(--r2-navy)}
+.app-shell .po-collapse-btn:hover{background:#e9f0fb}
+.app-shell .sidebar-footer{border-top:1px solid var(--r2-line)}
+.app-shell .local-status b{color:var(--r2-ink)}
+.app-shell .local-status small{color:var(--r2-muted)}
+.app-shell .sidebar-footer>button{color:var(--r2-muted)}
+.app-shell .sidebar-footer>button:hover{color:var(--r2-navy)}
+.app-shell .sidebar-version{color:#8a98b3}
+.app-shell .sidebar-version span{color:var(--r2-blue)}
+
+@media(min-width:721px){
+  .app-shell .sidebar{inset:14px auto 14px 14px;width:240px;height:auto;border-radius:22px;overflow-y:auto;overscroll-behavior:contain}
+  .app-shell .main-area{margin-left:268px}
+  .app-shell.po-collapsed .sidebar{width:78px}
+  .app-shell.po-collapsed .main-area{margin-left:106px}
+  .app-shell.po-collapsed .sidebar .nav-link{padding:11px 0}
+}
+
+/* ── Barra superior ── */
+.app-shell .topbar{background:#f1f4f9ee;border-bottom:1px solid var(--r2-line)}
+.app-shell .topbar h1{color:var(--r2-navy)}
+.app-shell .po-topbar-help{border-radius:var(--r2-pill);border-color:var(--r2-line)}
+.app-shell .po-profile-select,.app-shell .po-search-trigger{border-radius:var(--r2-pill)}
+
+/* ── Tarjetas: más redondeadas, sombra suave, elevación al pasar el cursor ── */
+.app-shell .panel,.app-shell .pd-card,.app-shell .metric-card,.app-shell .pd-macro-card,.app-shell .pd-book,.app-shell .pd-toolbar,
+.app-shell .stage-card,.app-shell .pd-stat{border-radius:var(--r2-r);border-color:var(--r2-line);box-shadow:var(--r2-sh)}
+.app-shell .pd-item,.app-shell .pd-kcard,.app-shell .pd-node,.app-shell .pd-node-btn{border-radius:14px}
+.app-shell .pd-macro-card,.app-shell .pd-item,.app-shell .pd-kcard,.app-shell .metric-card,.app-shell .pd-stat.click{transition:transform .22s var(--r2-ease),box-shadow .22s var(--r2-ease),border-color .22s var(--r2-ease)}
+.app-shell .pd-macro-card:hover,.app-shell .pd-item:hover,.app-shell .metric-button:hover .metric-card{transform:translateY(-2px);box-shadow:var(--r2-sh-up)}
+.app-shell .pd-col{background:#e8eef8;border-radius:var(--r2-r)}
+.app-shell .pd-canvas,.app-shell .pd-arena{border-radius:var(--r2-r)}
+
+/* ── Botones, campos y píldoras ── */
+.app-shell .button,.app-shell .top-add-button,.app-shell .pd-mini{border-radius:var(--r2-pill)}
+.app-shell .button-primary,.app-shell .top-add-button{background:var(--r2-navy);border-color:var(--r2-navy);color:#fff;box-shadow:0 6px 16px #102a5c2e}
+.app-shell .button-primary:hover,.app-shell .top-add-button:hover{background:#1a3a7a;transform:translateY(-1px)}
+.app-shell .input,.app-shell .pd-field select,.app-shell .pd-field input,.app-shell .filter-select{border-radius:12px;border-color:#cfd9ea}
+.app-shell .search-box{border-radius:var(--r2-pill)}
+.app-shell .badge,.app-shell .pd-pill,.app-shell .pd-tag{border-radius:var(--r2-pill)}
+
+/* ── Selectores segmentados y pestañas en píldora (el activo se rellena en azul marino) ── */
+.app-shell .pd-seg,.app-shell .view-switch{background:#fff;border:1px solid var(--r2-line);border-radius:var(--r2-pill);padding:3px;box-shadow:var(--r2-sh)}
+.app-shell .pd-seg button,.app-shell .view-switch button{border-radius:var(--r2-pill);transition:background .25s var(--r2-ease),color .25s var(--r2-ease),box-shadow .25s var(--r2-ease)}
+.app-shell .pd-seg button:hover:not(.on),.app-shell .view-switch button:hover:not(.view-active){background:#eef3fb;color:var(--r2-navy)}
+.app-shell .pd-seg button.on,.app-shell .view-switch button.view-active{background:var(--r2-navy);color:#fff;box-shadow:0 4px 12px #102a5c33}
+.app-shell .pd-seg em{background:#e6eefb;color:var(--r2-navy)}
+.app-shell .pd-seg button.on em{background:#ffffff2e;color:#fff}
+
+/* ── Tablas ── */
+.app-shell .data-table th{background:#f6f9fd}
+.app-shell .data-table tbody tr{transition:background .2s var(--r2-ease)}
+
+/* ── "Te necesita" y "Próximo": tarjetas de atención (ámbar, nunca rojo) ── */
+.pd-needs{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}
+@media(max-width:980px){.pd-needs{grid-template-columns:1fr}}
+.pd-needs-card{background:var(--r2-card);border:1px solid var(--r2-line);border-radius:var(--r2-r);box-shadow:var(--r2-sh);padding:16px;display:grid;gap:12px;align-content:start;min-width:0}
+.pd-needs-card>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pd-needs-card h3{margin:0;font-size:15px;color:var(--r2-navy)}
+.pd-needs-card header p{margin:2px 0 0;font-size:12px;color:var(--r2-muted)}
+.pd-needs-count{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;border-radius:var(--r2-pill);background:var(--r2-amber-bg);color:#8f5207;font-size:12px;font-weight:800}
+.pd-needs-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.pd-needs-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:#fbfcfe;border:1px solid var(--r2-line);border-radius:14px;padding:10px 12px;cursor:pointer;transition:transform .2s var(--r2-ease),box-shadow .2s var(--r2-ease),border-color .2s var(--r2-ease)}
+.pd-needs-row:hover{transform:translateY(-1px);box-shadow:var(--r2-sh-up);border-color:#c5d3ea}
+.pd-needs-row:focus-visible{outline:none;box-shadow:var(--pd-focus)}
+.pd-needs-ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--r2-amber-bg);color:#b86e0a}
+.pd-needs-ico.next{background:#e6f0fc;color:var(--r2-blue)}
+.pd-needs-row strong{display:block;font-size:13px;color:var(--r2-ink);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-needs-row small{display:block;font-size:12px;color:var(--r2-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-needs-when{font-size:12px;font-weight:700;color:var(--r2-muted);white-space:nowrap}
+.pd-needs-when.soon{color:#8f5207}
+.pd-needs-empty{margin:0;padding:18px 10px;text-align:center;font-size:13px;color:var(--r2-muted);border:2px dashed var(--r2-line);border-radius:14px;background:#fbfcfe}
+
+@media(prefers-reduced-motion:reduce){
+  .app-shell .pd-macro-card:hover,.app-shell .pd-item:hover,.app-shell .metric-button:hover .metric-card,.pd-needs-row:hover{transform:none}
+}
+
+/* Móvil: evita desbordamiento horizontal en el panel */
+@media (max-width:720px){
+  .main-area{min-width:0;max-width:100vw;overflow-x:hidden}
+  .pd-grid>*,.pd-toolbar,.pd-animal-hero,.pd-split>*{min-width:0;max-width:100%}
+  .pd-grid.pd-g3{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:720px){
+  .pd-page{grid-template-columns:minmax(0,1fr)}
+  .pd-page>*{min-width:0}
+}
