@@ -36,7 +36,7 @@ export const shortDate=(d:string)=>d?new Date(d+'T12:00:00').toLocaleDateString(
 export function ProjectStatusPill({status,quiet}:{status:ProjectStatus;quiet?:boolean}){
   const tone=statusTone(status);
   if(tone==='normal'&&quiet)return null;
-  return <span className={`pd-status ${tone}`} title={tone==='frozen'?'Proyecto congelado: pausado, no genera trabajo pendiente':tone==='dropped'?'Proyecto fuera del portafolio activo':undefined}>{tone==='frozen'&&<Snowflake size={12} aria-hidden="true"/>}{tone==='dropped'&&<Ban size={12} aria-hidden="true"/>}{status}</span>;
+  return <span className={`pd-status ${tone}`} title={tone==='frozen'?'Proyecto congelado: pausado, no genera trabajo pendiente':tone==='dropped'?'Proyecto fuera del portafolio activo':tone==='waiting'?'Proyecto en espera de un tercero o de una decisión':undefined}>{tone==='frozen'&&<Snowflake size={12} aria-hidden="true"/>}{tone==='dropped'&&<Ban size={12} aria-hidden="true"/>}{status}</span>;
 }
 /** Clase para teñir tarjetas y filas según el estatus del proyecto. */
 export const statusRowClass=(status:ProjectStatus)=>{const t=statusTone(status);return t==='frozen'?'is-frozen':t==='dropped'?'is-dropped':''};

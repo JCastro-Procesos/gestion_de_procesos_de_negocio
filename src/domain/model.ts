@@ -1,9 +1,9 @@
 import type {AlignmentCatalog} from './alignment';
 export type Semaforo = 'Verde' | 'Amarillo' | 'Rojo';
-export type ProjectStatus = 'Por iniciar' | 'En diagnóstico' | 'En ejecución' | 'En validación' | 'Bloqueado' | 'Completado' | 'Congelado' | 'Cancelado' | 'No participamos';
+export type ProjectStatus = 'Por iniciar' | 'En diagnóstico' | 'En ejecución' | 'En validación' | 'Bloqueado' | 'En espera' | 'Completado' | 'Congelado' | 'Cancelado' | 'No participamos';
 /** Nota libre en una actividad, tarea o proyecto. Se guarda con el espacio compartido. */
 export interface Note { id: string; text: string; authorName: string; authorId?: string; createdAt: string; }
-export type StageStatus = 'Por iniciar' | 'En curso' | 'En revisión' | 'Bloqueada' | 'Completada';
+export type StageStatus = 'Por iniciar' | 'En curso' | 'En revisión' | 'Bloqueada' | 'En espera' | 'Congelada' | 'Cancelada' | 'Completada';
 export type TaskStatus = 'Por Hacer' | 'En Proceso' | 'En Revisión' | 'Completado';
 export type TaskPriority = 'Baja' | 'Media' | 'Alta' | 'Urgente';
 export type RaidType = 'Riesgo' | 'Supuesto' | 'Incidencia' | 'Dependencia' | 'Decisión';
@@ -13,10 +13,10 @@ export type RaidStatus = 'Abierto' | 'En tratamiento' | 'Escalado' | 'Cerrado';
 export interface Methodology { id: number; name: string; description: string; when: string; tools: string[]; outputs: string[]; result: string; }
 export interface ActivityOrigin { kind: 'Metodología' | 'Macroiniciativa'; sourceKeys?: string[]; sourceNames?: string[]; templateId: number; version: number; activityId: number | string; incorporatedAt: string; }
 export interface ActivityTask { id: string; title: string; done: boolean; }
-export interface Activity { tasks?:ActivityTask[]; notes?:Note[]; acceptanceCriteria?:string; estimatedDays?:number; origin?: ActivityOrigin; id: string; name: string; deliverable: string; ownerId: string; startDate: string; dueDate: string; status: StageStatus; progress: number; evidenceUrl?: string; verifiedBy?: string; verifiedAt?: string; }
-export interface Stage { id: string; projectId: string; order: number; name: string; objective: string; startDate: string; dueDate: string; status: StageStatus; progress: number; activities: Activity[]; }
+export interface Activity { deliverableId?:string; tasks?:ActivityTask[]; notes?:Note[]; acceptanceCriteria?:string; estimatedDays?:number; origin?: ActivityOrigin; id: string; name: string; deliverable: string; ownerId: string; startDate: string; dueDate: string; status: StageStatus; progress: number; evidenceUrl?: string; verifiedBy?: string; verifiedAt?: string; }
+export interface Stage { weighted?: boolean; id: string; projectId: string; order: number; name: string; objective: string; startDate: string; dueDate: string; status: StageStatus; progress: number; activities: Activity[]; }
 export interface Project { notes?: Note[]; deliverables?: Deliverable[]; manualInputs?: ManualInputs; id: string; name: string; area: string; priority?: 'Baja' | 'Media' | 'Alta'; scopeAreas?: string[]; ownerId: string; sponsor: string; methodologyId: number;
-  initiativeId?: number | null; status: ProjectStatus; semaforo: Semaforo; startDate: string; dueDate: string; goal: string; description: string; createdAt: string; updatedAt: string; problemStatement?: string; parentProjectId?: string; blockerReason?: string; planType?: 'Tecnológico' | 'Documentación' | 'Optimización'; externalCalendarEventId?: string; }
+  initiativeId?: number | null; isProgram?: boolean; status: ProjectStatus; semaforo: Semaforo; startDate: string; dueDate: string; goal: string; description: string; createdAt: string; updatedAt: string; problemStatement?: string; parentProjectId?: string; blockerReason?: string; planType?: 'Tecnológico' | 'Documentación' | 'Optimización'; externalCalendarEventId?: string; }
 export type DeliverableStatus = 'Propuesto' | 'Aprobado' | 'En elaboración' | 'Entregado' | 'Rechazado';
 /** Entregable registrado en un proyecto y asociado a una etapa. Viene del catálogo de la metodología o se propone y espera aprobación. */
 export interface Deliverable { id: string; stageId: string; name: string; source: 'Catálogo' | 'Propuesto'; status: DeliverableStatus; ownerId?: string; dueDate?: string; evidenceUrl?: string; description?: string; proposedBy?: string; proposedAt?: string; decidedBy?: string; decidedAt?: string; }
