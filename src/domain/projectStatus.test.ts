@@ -21,6 +21,7 @@ describe('estatus fuera de operación',()=>{
     expect(withoutDropped(list)).toHaveLength(2);
     expect(statusTone('Congelado')).toBe('frozen');
     expect(statusTone('Cancelado')).toBe('dropped');
-    expect(statusTone('Completado')).toBe('normal');
+    expect(statusTone('Completado')).toBe('done');
+    expect(statusTone('En ejecución')).toBe('normal');
   });
 });

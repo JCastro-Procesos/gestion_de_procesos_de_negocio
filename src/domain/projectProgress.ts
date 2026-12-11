@@ -6,6 +6,7 @@ export const PROJECT_TYPE_WEIGHTS:Record<NonNullable<Project['planType']>,number
 };
 const percent=(n:number)=>Number.isFinite(n)?Math.max(0,Math.min(100,n)):0;
 export function officialStageProgress(stage:Stage):number{
+ if(stage.weighted)return percent(stage.progress);
  return stage.activities.length?stage.activities.reduce((sum,a)=>sum+percent(a.progress),0)/stage.activities.length:percent(stage.progress);
 }
 /** Six canonical stages use the project-type weights. Historical plans use equal weights. */

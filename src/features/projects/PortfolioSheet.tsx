@@ -8,7 +8,7 @@ import {useSharedControls} from '../../app/ProjectControlsContext';
 import {ProjectStatusPill} from '../../components/pd';
 import {TrafficBadge} from '../../components/ui';
 
-const STATUSES: ProjectStatus[] = ['Por iniciar', 'En diagnóstico', 'En ejecución', 'En validación', 'Bloqueado', 'Completado', 'Congelado', 'Cancelado', 'No participamos'];
+const STATUSES: ProjectStatus[] = ['Por iniciar', 'En diagnóstico', 'En ejecución', 'En validación', 'Bloqueado', 'En espera', 'Completado', 'Congelado', 'Cancelado', 'No participamos'];
 const money = (v: number) => new Intl.NumberFormat('es-MX', {style: 'currency', currency: 'MXN', maximumFractionDigits: 0}).format(v);
 const COLS: {key: SheetKey; label: string; auto?: boolean; num?: boolean}[] = [
   {key: 'name', label: 'Proyecto'}, {key: 'owner', label: 'Responsable'}, {key: 'status', label: 'Estado'}, {key: 'priority', label: 'Prioridad'},

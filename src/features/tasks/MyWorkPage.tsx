@@ -15,8 +15,8 @@ import {DATE_BUCKETS,DATE_FILTERS,IMPORTANCE_ORDER,dateBucket,importanceOf,impor
 type View='lista'|'tablero'|'lienzo';
 type GroupBy='fecha'|'proyecto'|'importancia'|'estado'|'ninguno';
 type Props={workspace:Workspace;onOpenProject:(id:string)=>void;onSaveTask:(task:Task,isNew:boolean)=>void;onUpdateActivity:(stage:Stage,activity:Stage['activities'][number])=>void;onRegisterBlocker:(projectId:string,stageId:string,activityId:string,description:string)=>void};
-const SELECTABLE:StageStatus[]=['Por iniciar','En curso','En revisión','Completada'];
-const dotClass=(s:StageStatus)=>s==='Completada'?'s-ok':s==='En curso'?'s-curso':s==='En revisión'?'s-rev':s==='Bloqueada'?'s-blk':'';
+const SELECTABLE:StageStatus[]=['Por iniciar','En curso','En revisión','En espera','Congelada','Cancelada','Completada'];
+const dotClass=(s:StageStatus)=>s==='Completada'?'s-ok':s==='En curso'?'s-curso':s==='En revisión'?'s-rev':s==='Bloqueada'?'s-blk':s==='En espera'?'s-wait':s==='Congelada'?'s-frozen':s==='Cancelada'?'s-off':'';
 
 export function MyWorkPage({workspace,onOpenProject,onSaveTask,onUpdateActivity,onRegisterBlocker}:Props){
   const [user,setUser]=useState<CurrentUser|null>(null),[error,setError]=useState('');
@@ -49,7 +49,7 @@ export function MyWorkPage({workspace,onOpenProject,onSaveTask,onUpdateActivity,
       if(groupBy==='fecha'){const b=dateBucket(it.dueDate);add(b,DATE_BUCKETS.find(x=>x.id===b)?.label??b,DATE_BUCKETS.findIndex(x=>x.id===b),it)}
       else if(groupBy==='proyecto')add(it.projectId,projectName(it.projectId),0,it);
       else if(groupBy==='importancia'){const im=impOf(it);add(im,im,importanceRank(im),it)}
-      else add(it.status,it.status,['Bloqueada','En curso','En revisión','Por iniciar','Completada'].indexOf(it.status),it);
+      else add(it.status,it.status,['Bloqueada','En curso','En revisión','En espera','Por iniciar','Congelada','Cancelada','Completada'].indexOf(it.status),it);
     }
     return [...map.values()].sort((a,b)=>a.order-b.order||a.label.localeCompare(b.label));
   },[items,groupBy]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -74,7 +74,7 @@ export function MyWorkPage({workspace,onOpenProject,onSaveTask,onUpdateActivity,
 
   /* ----- Tablero y lienzo comparten estado ----- */
   const [drag,setDrag]=useState('');
-  const board=<div className="pd-board">{BOARD_STATUSES.map(st=>{const col=items.filter(i=>i.status===st||(st==='Por iniciar'&&i.status==='Bloqueada'));return <section key={st} className="pd-col" aria-label={st} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const it=items.find(x=>x.key===(e.dataTransfer.getData('text/plain')||drag));if(it)setStatus(it,st);setDrag('')}}><header>{st}<em>{col.length}</em></header>{col.map(i=>{const meta=metaOfProject(i.projectId);return <article key={i.key} draggable className={`pd-kcard ${drag===i.key?'drag':''}`} style={{['--m' as string]:meta?.color??UNLINKED_META.color}} onDragStart={e=>{e.dataTransfer.setData('text/plain',i.key);setDrag(i.key)}} onDragEnd={()=>setDrag('')}><strong>{i.title}</strong><small>{i.kind==='task'?'Tarea':'Actividad'} · {projectName(i.projectId)}</small><span style={{display:'flex',justifyContent:'space-between',gap:6,alignItems:'center'}}><span className={`pd-due ${i.overdue?'late':''}`}>{i.status==='Bloqueada'?'Bloqueada · ':''}{shortDate(i.dueDate)}</span><span className="pd-kcard-actions"><select className="pd-mini" aria-label={'Mover '+i.title} value={SELECTABLE.includes(i.status)?i.status:'Por iniciar'} onChange={e=>setStatus(i,e.target.value as StageStatus)}>{SELECTABLE.map(s=><option key={s}>{s}</option>)}</select><button type="button" className="pd-mini" onClick={()=>onOpenProject(i.projectId)}>Abrir</button></span></span></article>})}{!col.length&&<p className="pd-hint" style={{padding:6}}>Arrastra aquí</p>}</section>})}</div>;
+  const board=<div className="pd-board">{BOARD_STATUSES.map(st=>{const col=items.filter(i=>i.status===st||(st==='Por iniciar'&&i.status==='Bloqueada')||(st==='En curso'&&i.status==='En espera'));return <section key={st} className="pd-col" aria-label={st} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const it=items.find(x=>x.key===(e.dataTransfer.getData('text/plain')||drag));if(it)setStatus(it,st);setDrag('')}}><header>{st}<em>{col.length}</em></header>{col.map(i=>{const meta=metaOfProject(i.projectId);return <article key={i.key} draggable className={`pd-kcard ${drag===i.key?'drag':''}`} style={{['--m' as string]:meta?.color??UNLINKED_META.color}} onDragStart={e=>{e.dataTransfer.setData('text/plain',i.key);setDrag(i.key)}} onDragEnd={()=>setDrag('')}><strong>{i.title}</strong><small>{i.kind==='task'?'Tarea':'Actividad'} · {projectName(i.projectId)}</small><span style={{display:'flex',justifyContent:'space-between',gap:6,alignItems:'center'}}><span className={`pd-due ${i.overdue?'late':''}`}>{i.status==='Bloqueada'?'Bloqueada · ':''}{shortDate(i.dueDate)}</span><span className="pd-kcard-actions"><select className="pd-mini" aria-label={'Mover '+i.title} value={SELECTABLE.includes(i.status)?i.status:'Por iniciar'} onChange={e=>setStatus(i,e.target.value as StageStatus)}>{SELECTABLE.map(s=><option key={s}>{s}</option>)}</select><button type="button" className="pd-mini" onClick={()=>onOpenProject(i.projectId)}>Abrir</button></span></span></article>})}{!col.length&&<p className="pd-hint" style={{padding:6}}>Arrastra aquí</p>}</section>})}</div>;
 
   const W=240,H=118;const KEY='po-mywork-canvas-v1';
   const [pos,setPos]=useState<Record<string,{x:number;y:number}>>(()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}});

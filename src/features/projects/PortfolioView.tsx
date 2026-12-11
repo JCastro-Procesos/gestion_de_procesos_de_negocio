@@ -7,6 +7,7 @@ import {isOffOperation} from '../../domain/projectStatus';
 import {currentStage,filterProjects,macroOf,projectIsComplete,projectKind,PROJECT_KINDS,summarize,UNLINKED_META,type Facets} from '../../domain/portfolio';
 import {useMacroInitiatives} from '../../data/useMacroInitiatives';
 import {loadFacets,saveFacets} from '../../data/facetStore';
+import {componentsOf} from '../../domain/programs';
 import {Bar,Empty,KindBadge,MacroTag,MethodTag,ProjectStatusPill,Ring,Segmented,Stat,shortDate,statusRowClass} from '../../components/pd';
 import {Avatar,Button,TrafficBadge} from '../../components/ui';
 import {SharedControlsMigration} from './SharedControlsMigration';
@@ -15,15 +16,24 @@ import {PortfolioSheet} from './PortfolioSheet';
 
 type View='hoja'|'lista'|'kanban'|'macro';
 type Tab='proyectos'|'solicitudes';
-const STATUSES=['Todos','Por iniciar','En diagnóstico','En ejecución','En validación','Bloqueado','Completado','Congelado','Cancelado','No participamos'];
+/* La forma de ver, el filtro de estado y la búsqueda se recuerdan al abrir un proyecto y volver (y entre visitas). */
+const PREF_KEY='processone.portfolio.prefs.v1';
+const VIEWS:View[]=['hoja','lista','kanban','macro'];
+interface Prefs{view:View;status:string;query:string}
+function loadPrefs():Prefs{const base:Prefs={view:'hoja',status:'Todos',query:''};try{const r=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');return {view:VIEWS.includes(r.view)?r.view:base.view,status:typeof r.status==='string'?r.status:base.status,query:typeof r.query==='string'?r.query:base.query}}catch{return base}}
+function savePrefs(p:Prefs){try{localStorage.setItem(PREF_KEY,JSON.stringify(p))}catch{/* sin almacenamiento: no pasa nada */}}
+const STATUSES=['Todos','Por iniciar','En diagnóstico','En ejecución','En validación','Bloqueado','En espera','Completado','Congelado','Cancelado','No participamos'];
 
 export function PortfolioView({workspace,onOpenProject,onNewProject,onRequestsApproved}:{workspace:Workspace;onOpenProject:(id:string)=>void;onNewProject:()=>void;onRequestsApproved:()=>Promise<void>}){
   const {metas}=useMacroInitiatives();
   const catalog=catalogFor(workspace);
   const [tab,setTab]=useState<Tab>('proyectos');
-  const [view,setView]=useState<View>('hoja');
-  const [query,setQuery]=useState('');
-  const [status,setStatus]=useState('Todos');
+  const [prefs,setPrefs]=useState<Prefs>(()=>loadPrefs());
+  const view=prefs.view,query=prefs.query,status=prefs.status;
+  const patchPrefs=(p:Partial<Prefs>)=>setPrefs(cur=>{const next={...cur,...p};savePrefs(next);return next});
+  const setView=(v:View)=>patchPrefs({view:v});
+  const setQuery=(q:string)=>patchPrefs({query:q});
+  const setStatus=(st:string)=>patchPrefs({status:st});
   const [facets,setFacets]=useState<Facets>(()=>loadFacets());
   const apply=(f:Facets)=>{setFacets(f);saveFacets(f)};
   const methodName=(id:number)=>catalog.methodologies.find(m=>m.id===id)?.name??null;
@@ -40,8 +50,8 @@ export function PortfolioView({workspace,onOpenProject,onNewProject,onRequestsAp
   const card=(p:Project,compact=false)=>{const m=macroOf(metas,p.initiativeId);const owner=ownerOf(p);const prog=progress(p);
     return <button type="button" key={p.id} className={`pd-item ${statusRowClass(p.status)}`} style={{['--m' as string]:m?.color??UNLINKED_META.color}} onClick={()=>onOpenProject(p.id)}>
       <Ring value={prog} size={compact?42:50} color={m?.color}/>
-      <span style={{minWidth:0}}><strong>{p.name}</strong><small style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center',marginTop:4}}><MacroTag meta={m} compact={compact}/>{!compact&&<MethodTag name={methodName(p.methodologyId)}/>}<KindBadge kind={projectKind(p)}/><ProjectStatusPill status={p.status} quiet/><span>{p.area}</span></small></span>
-      <span style={{display:'grid',gap:4,justifyItems:'end'}}>{isOffOperation(p)?<ProjectStatusPill status={p.status}/>:<TrafficBadge value={p.semaforo}/>}<span className="pd-due">{owner?.name.split(' ')[0]??'Sin responsable'} · {shortDate(p.dueDate)}</span></span></button>};
+      <span style={{minWidth:0}}><strong>{p.name}</strong><small style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center',marginTop:4}}><MacroTag meta={m} compact={compact}/>{!compact&&<MethodTag name={methodName(p.methodologyId)}/>}{p.isProgram?<span className="pd-kind po-kind-program" title="Programa: se le da seguimiento por el avance de sus proyectos componentes">Programa · {componentsOf(workspace.projects,p.id).length} componente{componentsOf(workspace.projects,p.id).length===1?'':'s'}</span>:<KindBadge kind={projectKind(p)}/>}<ProjectStatusPill status={p.status}/><span>{p.area}</span></small></span>
+      <span style={{display:'grid',gap:4,justifyItems:'end'}}>{isOffOperation(p)?null:<TrafficBadge value={p.semaforo}/>}<span className="pd-due">{owner?.name.split(' ')[0]??'Sin responsable'} · {shortDate(p.dueDate)}</span></span></button>};
 
   const columns=[...projectStageNames.map((name,i)=>({key:'e'+i,name:`${i+1}. ${name}`,items:[] as Project[]})),{key:'done',name:'Completados',items:[] as Project[]}];
   projects.forEach(p=>{const st=workspace.stages.filter(s=>s.projectId===p.id);const cur=currentStage(st);const idx=p.status==='Completado'||projectIsComplete(st)?6:cur?Math.min(5,Math.max(0,cur.order-1)):0;columns[idx].items.push(p)});
@@ -70,7 +80,7 @@ export function PortfolioView({workspace,onOpenProject,onNewProject,onRequestsAp
       {!projects.length?<Empty title="No hay proyectos con estos filtros" text="Cambia los filtros o crea un proyecto nuevo." action={<Button variant="primary" onClick={onNewProject}><Plus size={15}/> Nuevo proyecto</Button>}/>:<>
         {view==='hoja'&&<PortfolioSheet workspace={workspace} projects={projects} onOpenProject={onOpenProject}/>}
         {view==='lista'&&<div className="pd-list">{projects.map(p=>card(p))}</div>}
-        {view==='kanban'&&<><p className="pd-hint">Cada columna es la etapa actual calculada a partir de las actividades; avanza cuando se completan. Toca un proyecto para abrirlo.</p><div className="pd-board">{columns.map(c=><section key={c.key} className="pd-col" aria-label={c.name}><header>{c.name}<em>{c.items.length}</em></header>{c.items.map(p=>{const m=macroOf(metas,p.initiativeId);return <button type="button" key={p.id} className={`pd-kcard ${statusRowClass(p.status)}`} style={{['--m' as string]:m?.color??UNLINKED_META.color,cursor:'pointer',textAlign:'left',font:'inherit'}} onClick={()=>onOpenProject(p.id)}><strong>{p.name}</strong><span style={{display:'flex',gap:6,flexWrap:'wrap'}}><MacroTag meta={m} compact/><KindBadge kind={projectKind(p)}/><ProjectStatusPill status={p.status} quiet/></span><Bar value={progress(p)} color={m?.color}/><small style={{display:'flex',justifyContent:'space-between',gap:6}}><span>{ownerOf(p)?.name.split(' ')[0]??'Sin responsable'}</span><span>{progress(p)}% · {shortDate(p.dueDate)}</span></small></button>})}{!c.items.length&&<p className="pd-hint" style={{padding:'6px 4px'}}>Sin proyectos</p>}</section>)}</div></>}
+        {view==='kanban'&&<><p className="pd-hint">Cada columna es la etapa actual calculada a partir de las actividades; avanza cuando se completan. Toca un proyecto para abrirlo.</p><div className="pd-board">{columns.map(c=><section key={c.key} className="pd-col" aria-label={c.name}><header>{c.name}<em>{c.items.length}</em></header>{c.items.map(p=>{const m=macroOf(metas,p.initiativeId);return <button type="button" key={p.id} className={`pd-kcard ${statusRowClass(p.status)}`} style={{['--m' as string]:m?.color??UNLINKED_META.color,cursor:'pointer',textAlign:'left',font:'inherit'}} onClick={()=>onOpenProject(p.id)}><strong>{p.name}</strong><span style={{display:'flex',gap:6,flexWrap:'wrap'}}><MacroTag meta={m} compact/>{p.isProgram?<span className="pd-kind po-kind-program" title="Programa: se le da seguimiento por el avance de sus proyectos componentes">Programa · {componentsOf(workspace.projects,p.id).length} componente{componentsOf(workspace.projects,p.id).length===1?'':'s'}</span>:<KindBadge kind={projectKind(p)}/>}<ProjectStatusPill status={p.status}/></span><Bar value={progress(p)} color={m?.color}/><small style={{display:'flex',justifyContent:'space-between',gap:6}}><span>{ownerOf(p)?.name.split(' ')[0]??'Sin responsable'}</span><span>{progress(p)}% · {shortDate(p.dueDate)}</span></small></button>})}{!c.items.length&&<p className="pd-hint" style={{padding:'6px 4px'}}>Sin proyectos</p>}</section>)}</div></>}
         {view==='macro'&&<div className="pd-page">{macroGroups.map(g=>{const s=summarize(workspace,g.projects,0);const meta=g.meta;return <section key={meta?.id??'none'} className="pd-card" style={{borderTop:`4px solid ${meta?.color??UNLINKED_META.color}`}}><header style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',flexWrap:'wrap',marginBottom:10}}><div><MacroTag meta={meta}/><h3 style={{marginTop:6}}>{meta?.title??'Proyectos sin macroiniciativa'}</h3><p className="pd-sub" style={{margin:0}}>{g.projects.length} proyecto{g.projects.length===1?'':'s'} · {s.activitiesDone}/{s.activities} actividades{!meta&&' · análisis y proyectos de libro de trabajo'}</p></div><Ring value={s.average} color={meta?.color} size={56}/></header><div className="pd-list">{g.projects.map(p=>card(p,true))}</div></section>})}</div>}
       </>}
     </>}

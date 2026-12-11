@@ -27,8 +27,9 @@ export function projectIsAtRisk(project: Project, stages: Stage[], raids: RaidIt
 }
 
 export function executiveMetrics(workspace: Workspace) {
-  const count = workspace.projects.length;
-  const average = count ? Math.round(workspace.projects.reduce((sum, project) => sum + projectProgress(project.id, workspace.stages, project.planType), 0) / count) : 0;
+  const counted = workspace.projects.filter((project) => !project.isProgram); // los programas solo agrupan
+  const count = counted.length;
+  const average = count ? Math.round(counted.reduce((sum, project) => sum + projectProgress(project.id, workspace.stages, project.planType), 0) / count) : 0;
   const atRisk = workspace.projects.filter((project) => projectIsAtRisk(project, workspace.stages, workspace.raids));
   const overdue = lateMilestones(workspace);
   const critical = workspace.projects.filter((project) => project.semaforo === 'Rojo' || project.status === 'Bloqueado' || workspace.raids.some((raid) => raid.projectId === project.id && raid.status !== 'Cerrado' && raid.severity === 'Crítica'));
