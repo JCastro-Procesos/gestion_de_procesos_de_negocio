@@ -185,3 +185,8 @@
 .po-deliv-picks small{color:var(--pd-muted)}
 .po-deliv-picks label{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--pd-line);border-radius:10px;background:#fff;font-size:13px;color:var(--pd-ink);cursor:pointer}
 .po-deliv-picks label.on{border-color:var(--pd-blue);background:#eef5ff}
+
+/* Equipo y capacidad: acciones por integrante */
+.team-actions{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.team-actions .text-action{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.team-actions .text-action.danger{color:#a32943}
