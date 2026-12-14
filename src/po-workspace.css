@@ -190,3 +190,6 @@
 .team-actions{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .team-actions .text-action{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .team-actions .text-action.danger{color:#a32943}
+/* Tablas anchas: se desplazan dentro de su tarjeta y no ensanchan toda la página */
+.team-panel{min-width:0}
+.team-table-wrap{overflow-x:auto;max-width:100%}

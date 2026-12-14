@@ -4,7 +4,7 @@ type Event={id:number;action:string;entity_type:string;entity_id:string;created_
 export function AuditPage(){
  const [user,setUser]=useState<CurrentUser|null>(null),[events,setEvents]=useState<Event[]>([]),[offset,setOffset]=useState(0),[error,setError]=useState(''),[loading,setLoading]=useState(false);
  useEffect(()=>{void session().then(setUser).catch(e=>setError(String(e)));},[]);
- useEffect(()=>{if(user?.role!=='admin')return;setLoading(true);void api<{events:Event[]}>('audit&limit=50&offset='+offset).then(r=>setEvents(r.events)).catch(e=>setError(String(e))).finally(()=>setLoading(false));},[user,offset]);
+ useEffect(()=>{if(user?.role!=='admin')return;setLoading(true);void api<{events:Event[]}>('audit&limit=50&offset='+offset).then(r=>setEvents(r.events??[])).catch(e=>setError(String(e))).finally(()=>setLoading(false));},[user,offset]);
  return <div className="page-stack"><section className="itm-planning-panel"><h2>Historial de cambios</h2><p>Eventos registrados por el servidor. Solo lectura; no incluye contraseñas ni tokens.</p>
  {user?.role!=='admin'?<p>Esta consulta está reservada para Administración.</p>:<>
  {error&&<div className="po-auth-error" role="alert">{error}</div>}
