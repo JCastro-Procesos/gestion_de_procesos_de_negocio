@@ -179,6 +179,9 @@ if($action==='workspace' && $method==='GET'){
  $people=$db->query('SELECT id,name,email,role,active FROM po_users WHERE active=1')->fetchAll();
  $existing=[];foreach(($payload['members']??[]) as $m){$existing[(string)($m['id']??'')]=$m;}
  foreach($people as $person){$key='user-'.$person['id'];$old=$existing[$key]??[];$existing[$key]=array_merge(['id'=>$key,'name'=>$person['name'],'role'=>$person['role'],'email'=>$person['email'],'capacityHours'=>36,'color'=>'#5367d8'],$old,['name'=>$person['name'],'email'=>$person['email']]);}
+ // Quien fue eliminado o desactivado ya no aparece en Equipo y capacidad.
+ $activeKeys=[];foreach($people as $person)$activeKeys['user-'.$person['id']]=true;
+ foreach(array_keys($existing) as $k){if(preg_match('/^user-\d+$/',(string)$k)&&!isset($activeKeys[$k]))unset($existing[$k]);}
  $payload['members']=array_values($existing);
  }
  if($role!=='admin' && is_array($payload) && isset($payload['members'])){foreach($payload['members'] as &$m){if(in_array(strtolower((string)($m['role']??'')),['dirección','direccion'],true))$m['role']='';}unset($m);}
@@ -311,9 +314,13 @@ if($action==='users' && $method==='POST'){
 if($action==='users' && $method==='PUT'){
  csrf();if($role!=='admin')reply(403,['error'=>'Acceso restringido']);
  $d=input();$id=(int)($d['id']??0);$newRole=(string)($d['role']??'');$active=$d['active']??null;$name=trim((string)($d['name']??''));
+ $email=array_key_exists('email',$d)?strtolower(trim((string)$d['email'])):null;
  if($id<1||!in_array($newRole,['direccion','gerencia','especialista','ingeniero'],true)||!is_bool($active)||mb_strlen($name)<2||mb_strlen($name)>120)reply(400,['error'=>'Datos inválidos']);
- $q=$db->prepare("UPDATE po_users SET name=?,role=?,active=? WHERE id=? AND role<>'admin'");
- $q->execute([$name,$newRole,$active?1:0,$id]);
+ if($email!==null&&!filter_var($email,FILTER_VALIDATE_EMAIL))reply(400,['error'=>'Correo inválido']);
+ try{
+  if($email!==null){$q=$db->prepare("UPDATE po_users SET name=?,role=?,active=?,email=? WHERE id=? AND role<>'admin'");$q->execute([$name,$newRole,$active?1:0,$email,$id]);}
+  else{$q=$db->prepare("UPDATE po_users SET name=?,role=?,active=? WHERE id=? AND role<>'admin'");$q->execute([$name,$newRole,$active?1:0,$id]);}
+ }catch(PDOException $e){reply(($e->errorInfo[1]??0)==1062?409:500,['error'=>($e->errorInfo[1]??0)==1062?'Ese correo ya está registrado':'No se pudo actualizar el usuario']);}
  if($q->rowCount()===0){$check=$db->prepare("SELECT id FROM po_users WHERE id=? AND role<>'admin'");$check->execute([$id]);if(!$check->fetchColumn())reply(404,['error'=>'Usuario no encontrado']);}
  if(!$active)$db->prepare('UPDATE po_auth_tokens SET consumed_at=NOW() WHERE user_id=? AND consumed_at IS NULL')->execute([$id]);
  logAction($db,$uid,'update','user',(string)$id);reply(200,['ok'=>true]);
@@ -325,6 +332,49 @@ if($action==='users_resend' && $method==='POST'){
  // Sirve para reenviar invitaciones y también para que el admin restablezca el acceso de alguien.
  $r=issueInvite($db,$settings,$id,$t['name'],$t['email']);logAction($db,$uid,'resend_invite','user',(string)$id);
  reply(200,inviteReply($r,$t['email'],'Acceso reenviado a '.$t['email']));
+}
+// Contraseña temporal fijada por el administrador (sin depender del correo). Obliga a cambiarla al entrar.
+if($action==='users_temp_password' && $method==='POST'){
+ csrf();if($role!=='admin')reply(403,['error'=>'Acceso restringido']);
+ $d=input();$id=(int)($d['id']??0);$manual=trim((string)($d['password']??''));
+ $q=$db->prepare("SELECT id,name,email FROM po_users WHERE id=? AND active=1 AND role<>'admin'");$q->execute([$id]);$t=$q->fetch();
+ if(!$t)reply(404,['error'=>'Usuario no encontrado o inactivo']);
+ if($manual!==''&&(strlen($manual)<10||strlen($manual)>128))reply(400,['error'=>'La contraseña temporal debe tener entre 10 y 128 caracteres']);
+ $temp=$manual!==''?$manual:tempPassword();
+ $db->prepare('UPDATE po_users SET password_hash=?,must_change_password=1,temp_password_expires_at=DATE_ADD(NOW(),INTERVAL ? HOUR) WHERE id=?')->execute([password_hash($temp,PASSWORD_DEFAULT),TEMP_HOURS,$id]);
+ $db->prepare('UPDATE po_auth_tokens SET consumed_at=NOW() WHERE user_id=? AND consumed_at IS NULL')->execute([$id]);
+ logAction($db,$uid,'temp_password','user',(string)$id);
+ reply(200,['ok'=>true,'tempPassword'=>$temp,'hours'=>TEMP_HOURS,'email'=>$t['email'],'generated'=>$manual==='']);
+}
+// Eliminar: borra definitivamente si no tiene historial; si lo tiene, solo desactiva (conserva tareas e iniciativas).
+if($action==='users_delete' && $method==='POST'){
+ csrf();if($role!=='admin')reply(403,['error'=>'Acceso restringido']);
+ $d=input();$id=(int)($d['id']??0);
+ if($id===$uid)reply(400,['error'=>'No puedes eliminar tu propia cuenta']);
+ $q=$db->prepare("SELECT id,name FROM po_users WHERE id=? AND role<>'admin'");$q->execute([$id]);$t=$q->fetch();
+ if(!$t)reply(404,['error'=>'Usuario no encontrado']);
+ // Historial en el espacio compartido (tareas, proyectos, horas) fuera de las tablas con llave foránea.
+ $history=false;
+ $json=$db->query("SELECT payload FROM po_workspace WHERE id='main' LIMIT 1")->fetchColumn();$payload=$json?json_decode((string)$json,true):null;
+ if(is_array($payload)){unset($payload['members']);$history=strpos((string)json_encode($payload),'"user-'.$id.'"')!==false;}
+ if(!$history){
+  try{
+   $db->beginTransaction();
+   logAction($db,$uid,'delete','user',(string)$id);
+   $db->prepare('DELETE FROM po_users WHERE id=?')->execute([$id]);
+   $db->commit();
+  }catch(PDOException $e){
+   if($db->inTransaction())$db->rollBack();
+   if(($e->errorInfo[1]??0)==1451)$history=true;else reply(500,['error'=>'No se pudo eliminar el usuario']);
+  }
+ }
+ if($history){
+  $db->prepare('UPDATE po_users SET active=0 WHERE id=?')->execute([$id]);
+  $db->prepare('UPDATE po_auth_tokens SET consumed_at=NOW() WHERE user_id=? AND consumed_at IS NULL')->execute([$id]);
+  logAction($db,$uid,'deactivate','user',(string)$id);
+  reply(200,['ok'=>true,'result'=>'deactivated','message'=>$t['name'].' tiene historial (tareas o iniciativas), por eso se desactivó y se quitó del equipo en lugar de borrarse.']);
+ }
+ reply(200,['ok'=>true,'result'=>'deleted','message'=>$t['name'].' fue eliminado.']);
 }
 // Perfil de macroiniciativa: amplía la tabla de detalles existente, sin migraciones.
 function macroProfileRead(array $d):array {
